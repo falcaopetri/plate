@@ -7,7 +7,8 @@ import { ticketContext } from './lib/ghcontext.mjs';
 import { withLock, collectNow, startSchedule, status, busy, enabledJobs } from './lib/schedule.mjs';
 import { lookupByEmail } from './lib/directory.mjs';
 import { transcript } from './lib/devintranscript.mjs';
-import { startReview, startReviewMany, startClose, startSetup, runs } from './lib/devinrun.mjs';
+import { startReview, startReviewMany, startClose, startSetup, runs, devinBin } from './lib/devinrun.mjs';
+import { herdrOn, openSession } from './lib/herdr.mjs';
 import { log, tail } from './lib/log.mjs';
 import { ping as pagePing, bye as pageBye, startAutoquit } from './lib/autoquit.mjs';
 import { check as lanCheck, whyDenied, isLocal, lanToken, lanUrls, COOKIE } from './lib/lan.mjs';
@@ -62,7 +63,7 @@ async function handle(req, res, url) {
       const meeting = src.meeting_quickadd ? { choice: src.meeting_quickadd, vault: src.obsidian_vault || null, values: src.meeting_values } : null;
       const workstreams = wsAll.filter((w) => w.state !== 'archived');
       const archived = wsAll.filter((w) => w.state === 'archived').map((w) => ({ slug: w.slug, name: w.name, parent: w.parent, archivedAt: w.archivedAt, archivedWith: w.archivedWith, items: allItems.filter((i) => i.workstream === w.slug && i.state !== 'done').length }));
-      return json(res, 200, { dataDir: DATA_DIR, vault: src.obsidian_vault || path.basename(vaultRoot()), today: t, workstreams, canTask: tasknotesDir() !== null, contacts: readContacts(workstreams.flatMap((w) => w.people)), items, events, top3: readTop3(t), doing: readDoing(), doingLimit: doingLimit(), archived, jobs: enabledJobs(), archiveDays: Number(src.archive_after_days) || 14, targetWarnDays: src.target_warn_days === undefined || src.target_warn_days === '' ? 7 : Number(src.target_warn_days) || 0, todoistLink: src.todoist_link === 'web' ? 'web' : 'app', top3Prev: readTop3Prev(t), activity: activitySummary(log), staleDays: Number(src.stale_days) || 3, doneDays: Number(src.done_days) || 7, people: src.people, meeting, setup: setupPending(), setupAgent: src.setup_agent === 'devin' ? 'devin' : 'claude', collect: status, runs, busy, devinModel: src.devin_review_model || null });
+      return json(res, 200, { herdr: herdrOn(), dataDir: DATA_DIR, vault: src.obsidian_vault || path.basename(vaultRoot()), today: t, workstreams, canTask: tasknotesDir() !== null, contacts: readContacts(workstreams.flatMap((w) => w.people)), items, events, top3: readTop3(t), doing: readDoing(), doingLimit: doingLimit(), archived, jobs: enabledJobs(), archiveDays: Number(src.archive_after_days) || 14, targetWarnDays: src.target_warn_days === undefined || src.target_warn_days === '' ? 7 : Number(src.target_warn_days) || 0, todoistLink: src.todoist_link === 'web' ? 'web' : 'app', top3Prev: readTop3Prev(t), activity: activitySummary(log), staleDays: Number(src.stale_days) || 3, doneDays: Number(src.done_days) || 7, people: src.people, meeting, setup: setupPending(), setupAgent: src.setup_agent === 'devin' ? 'devin' : 'claude', collect: status, runs, busy, devinModel: src.devin_review_model || null });
     }
     if (url.pathname === '/api/events') {
       // one local day (`day`) or a window (`from`..`to`, inclusive) of the event log, for Today mode's replay + the days that have any
@@ -134,6 +135,16 @@ async function handle(req, res, url) {
       return json(res, 200, { ok: true, item: patchItem(id, patch) });
     }
     if (url.pathname === '/api/rules/apply' && req.method === 'POST') return json(res, 200, { ok: true, routed: applyRules() });
+    // Click on a session (herdr: on): focus its Herdr tab, else open a new one that resumes it. {opened: false} = the page opens its own link.
+    if (url.pathname === '/api/session/open' && req.method === 'POST') {
+      const b = JSON.parse(await readBody(req)), it = readItems().find((x) => x.id === `session:${b.id}`);
+      if (!herdrOn() || !it) return json(res, 200, { opened: false });
+      const resume = it.tool === 'claude' ? ['claude', '--resume', String(b.id).replace(/^claude-/, '')] : it.tool === 'devin' && it.url ? [devinBin(), '--resume', String(b.id)] : null;
+      try {
+        const r = await openSession({ key: b.id, cwd: it.devinFolder || it.cwd || undefined, title: it.alias || it.title, argv: resume, workstream: it.workstream ? readWorkstreams().find((w) => w.slug === it.workstream)?.name : null });
+        return json(res, 200, r ? { opened: true, ...r } : { opened: false });
+      } catch (e) { log.warn(`session open in Herdr: ${e.message}`); return json(res, 200, { opened: false, error: e.message }); }
+    }
     if (url.pathname === '/api/devin/review' && req.method === 'POST') { const b = JSON.parse(await readBody(req)); return json(res, 200, startReview(b.url, b.model)); }
     if (url.pathname === '/api/devin/review-many' && req.method === 'POST') { const b = JSON.parse(await readBody(req)); return json(res, 200, startReviewMany(b.urls, b.model)); }
     if (url.pathname === '/api/devin/close' && req.method === 'POST') { const b = JSON.parse(await readBody(req)); return json(res, 200, startClose(b.url, b.model)); }

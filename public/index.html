@@ -1310,6 +1310,15 @@ const ext = (u) => { if (S.todoistLink !== 'web') { const m = String(u || '').ma
 const openExt = (u) => { u = ext(u); if (/^https?:/i.test(u)) window.open(u, '_blank', 'noopener'); else location.href = u; };
 const tgt = (u) => (/^https?:/i.test(ext(u || '')) ? ' target="_blank" rel="noopener"' : '');
 const SAFE_URL = /^(https?|msteams|devin|obsidian|todoist):\/\//i; // only link-out schemes become hrefs (devin:// opens the session in Devin Desktop)
+// herdr: on -> a click on a Devin session link focuses (or opens) its tab in Herdr instead of devin:// (Devin Desktop); any failure = the normal link
+document.addEventListener('click', async (e) => {
+  const a = e.target.closest?.('a[href^="devin://"]'); if (!a || !S.herdr || e.metaKey || e.ctrlKey || e.shiftKey) return;
+  const id = new URL(a.getAttribute('href').replace(/^devin:/, 'https:')).searchParams.get('sessionId'); if (!id) return;
+  e.preventDefault(); e.stopPropagation();
+  let r = null; try { r = await post('/api/session/open', { id }); } catch {}
+  if (r?.opened) return void toast(`${r.how === 'focused' ? 'Focused' : 'Opened'} in Herdr: ${r.space} › ${r.tab}`);
+  location.href = a.getAttribute('href');
+}, true);
 const MANUAL = ['teams', 'link', 'note', 'ghref'];
 let focus = null, propsOpen = false, enter = false; // focus = slug of the workstream in full view
 const setFocus = (slug) => { focus = slug; selWs = slug; enter = true; window.scrollTo(0, 0); render(); };

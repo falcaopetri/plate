@@ -6,6 +6,13 @@ Newest first. Each entry has a number; **Setup** lists what a machine that alrea
 Applying entries after a pull: see "After every pull" in `AGENTS.md`. The last number applied on a machine is kept in the
 gitignored file `.plate-changelog-seen` at the repo root.
 
+## 17 — 2026-11-19: `herdr:<space>` session routes and click-to-Herdr on a Devin session
+
+- **`session_routes`** also takes `herdr:<space name> > <workstream slug>`: a session still in the Inbox goes to the workstream when it runs in that Herdr space (wins over folder routes). The session collectors (claude, devin) store `herdrSpace` on each session found in a Herdr terminal; only looked up when `herdr: on` or a `herdr:` route exists.
+- **Click on a Devin session** (`devin://` link) with `herdr: on`: focuses its Herdr tab (space, tab, pane); if it isn't open there, opens a tab in the workstream's space running `devin --resume <id>` in its folder. Ctrl/Cmd/Shift-click and any failure keep the old behavior (Devin Desktop).
+- **`hc_bin`**: path to the `hc` command (herdr-core), used to find which terminal runs which session (terminal pid -> `claude` process -> `~/.claude/sessions/<pid>.json`; Devin CLI `session_locks/<slug>.lock`).
+- **Setup (only where Herdr is used):** `hc` on PATH of the terminal that starts Plate (else set `hc_bin`); optionally add `herdr:<space> > <slug>` lines to `session_routes`. Restart the server.
+
 ## 16 — 2026-11-14: session routes, Todoist Inbox, auto review, Submit drafts and images
 
 - **`session_routes`** (list in `sources.md`, ⚙ group Claude Code): `<folder> > <workstream slug>` routes Claude/Devin sessions still in the Inbox by their folder (longest prefix wins; a worktree under `…/worktrees/<repo>/…` matches the route whose folder is named `<repo>`). Runs inside `applyRules`.

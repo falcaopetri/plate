@@ -17,6 +17,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { upsert } from '../lib/upsert.mjs';
 import { readSources } from '../lib/store.mjs';
+import { spaceOfSessions } from '../lib/herdr.mjs';
 
 const arg = (n) => { const i = process.argv.indexOf(`--${n}`); return i > 0 ? process.argv[i + 1] : null; };
 const src = readSources();
@@ -69,9 +70,11 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
       }
     }
   }
+  const inHerdr = await spaceOfSessions(); // Map session -> Herdr space, or null
   const incoming = found.map((s) => ({
     id: `session:claude-${s.id}`, source: 'session', kind: 'session', tool: 'claude', url: null, title: s.title, cwd: s.cwd, state: s.state,
     turn: s.turn ?? null, asking: s.asking ?? false, lastActivity: s.lastActivity, created: s.created,
+    ...(inHerdr?.has(`claude-${s.id}`) ? { herdrSpace: inHerdr.get(`claude-${s.id}`) } : {}),
   }));
   upsert('session', incoming, { closedStates: ['gone'], owns: (it) => it.tool === 'claude' });
   console.log(`claude: ${found.length} sessions in the last ${DAYS} days (${found.filter((s) => s.state === 'waiting').length} waiting on you)`);

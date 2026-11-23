@@ -20,6 +20,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { upsert } from '../lib/upsert.mjs';
 import { readSources } from '../lib/store.mjs';
+import { spaceOfSessions } from '../lib/herdr.mjs';
 
 const arg = (n) => { const i = process.argv.indexOf(`--${n}`); return i > 0 ? process.argv[i + 1] : null; };
 const db = arg('db') || process.env.DEVIN_SESSIONS_DB || path.join(os.homedir(), '.local/share/devin/cli/sessions.db');
@@ -124,6 +125,7 @@ const rows = await query(db, `SELECT s.id, s.title, s.working_directory, s.backe
 // continue by itself. The cancelled case is matched on the tool result's text (role `tool`), not verified against a real cancelled run.
 const yoursTurn = (r) => (r.head_role === 'assistant' && !Number(r.head_tools)) || (r.head_role === 'tool' && /cancel|interrupt|abort|denied|rejected/i.test(r.head_raw || ''));
 const live = new Map((await liveSessions()).map((x) => [x.id, x]));
+const inHerdr = await spaceOfSessions(); // Map session -> Herdr space, or null
 const incoming = rows.map((r) => {
   const a = notes.get(r.id) || {};
   const lastMs = r.last_activity_at < 1e12 ? r.last_activity_at * 1000 : r.last_activity_at;
@@ -136,6 +138,7 @@ const incoming = rows.map((r) => {
     model: r.model || null, lastActivity: iso(r.last_activity_at) || null, devinFolder: a.folder || null,
     state: archived ? 'done' : asking || idleMin >= WAIT_MIN ? 'waiting' : 'idle', created: iso(r.created_at),
     turn: archived ? undefined : asking || yoursTurn(r) ? 'me' : 'devin', asking: asking && !archived ? true : undefined, // always assigned: upsert keeps fields a run doesn't set
+    ...(inHerdr?.has(String(r.id)) ? { herdrSpace: inHerdr.get(String(r.id)) } : {}),
   };
 });
 // Desktop-only sessions (Cascade provider, never in sessions.db): listed from the cache; no deep link is known for them
