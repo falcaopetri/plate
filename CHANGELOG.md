@@ -6,6 +6,12 @@ Newest first. Each entry has a number; **Setup** lists what a machine that alrea
 Applying entries after a pull: see "After every pull" in `AGENTS.md`. The last number applied on a machine is kept in the
 gitignored file `.plate-changelog-seen` at the repo root.
 
+## 18 — 2026-11-29: ignore folders, name-matched session routing
+
+- **`session_ignore`** (list, ⚙ Claude Code; default `/tmp, /private/tmp`): Claude/Devin sessions under these folders are not listed (existing ones go away on the next sync).
+- Sessions still in the Inbox also route **by name with no route needed**: a Herdr space, or the folder/an ancestor (below your home's direct children), named like an active workstream's slug/name/`project:`.
+- **Setup:** add folders that aren't yours to `session_ignore` in `sources.md` (keep `/tmp` if you set it). Restart the server.
+
 ## 17 — 2026-11-19: `herdr:<space>` session routes and click-to-Herdr on a Devin session
 
 - **`session_routes`** also takes `herdr:<space name> > <workstream slug>`: a session still in the Inbox goes to the workstream when it runs in that Herdr space (wins over folder routes). The session collectors (claude, devin) store `herdrSpace` on each session found in a Herdr terminal; only looked up when `herdr: on` or a `herdr:` route exists.

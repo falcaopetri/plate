@@ -19,7 +19,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { upsert } from '../lib/upsert.mjs';
-import { readSources } from '../lib/store.mjs';
+import { readSources, sessionIgnored } from '../lib/store.mjs';
 import { spaceOfSessions } from '../lib/herdr.mjs';
 
 const arg = (n) => { const i = process.argv.indexOf(`--${n}`); return i > 0 ? process.argv[i + 1] : null; };
@@ -126,7 +126,7 @@ const rows = await query(db, `SELECT s.id, s.title, s.working_directory, s.backe
 const yoursTurn = (r) => (r.head_role === 'assistant' && !Number(r.head_tools)) || (r.head_role === 'tool' && /cancel|interrupt|abort|denied|rejected/i.test(r.head_raw || ''));
 const live = new Map((await liveSessions()).map((x) => [x.id, x]));
 const inHerdr = await spaceOfSessions(); // Map session -> Herdr space, or null
-const incoming = rows.map((r) => {
+const incoming = rows.filter((r) => !sessionIgnored(r.working_directory)).map((r) => {
   const a = notes.get(r.id) || {};
   const lastMs = r.last_activity_at < 1e12 ? r.last_activity_at * 1000 : r.last_activity_at;
   const asking = !!live.get(r.id)?.isWaiting || (r.tail_role === 'assistant' && Number(r.tail_tools) > 0 && promptingUser(r.id, lastMs));

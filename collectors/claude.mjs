@@ -16,7 +16,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { upsert } from '../lib/upsert.mjs';
-import { readSources } from '../lib/store.mjs';
+import { readSources, sessionIgnored } from '../lib/store.mjs';
 import { spaceOfSessions } from '../lib/herdr.mjs';
 
 const arg = (n) => { const i = process.argv.indexOf(`--${n}`); return i > 0 ? process.argv[i + 1] : null; };
@@ -71,7 +71,7 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
     }
   }
   const inHerdr = await spaceOfSessions(); // Map session -> Herdr space, or null
-  const incoming = found.map((s) => ({
+  const incoming = found.filter((s) => !sessionIgnored(s.cwd)).map((s) => ({
     id: `session:claude-${s.id}`, source: 'session', kind: 'session', tool: 'claude', url: null, title: s.title, cwd: s.cwd, state: s.state,
     turn: s.turn ?? null, asking: s.asking ?? false, lastActivity: s.lastActivity, created: s.created,
     ...(inHerdr?.has(`claude-${s.id}`) ? { herdrSpace: inHerdr.get(`claude-${s.id}`) } : {}),

@@ -19,7 +19,7 @@ function setup(rows) {
   sdb.exec(`CREATE TABLE sessions (id TEXT, title TEXT, working_directory TEXT, backend_type TEXT, model TEXT, created_at INT, last_activity_at INT, hidden INT, main_chain_id TEXT);
     CREATE TABLE message_nodes (session_id TEXT, node_id TEXT, chat_message TEXT);`);
   for (const id of [A, B, C]) {
-    sdb.prepare('INSERT INTO sessions VALUES (?,?,?,?,?,?,?,0,?)').run(id, `s ${id.slice(0, 1)}`, '/tmp', 'local', 'm', 1700000000, 1700000000, `n-${id}`);
+    sdb.prepare('INSERT INTO sessions VALUES (?,?,?,?,?,?,?,0,?)').run(id, `s ${id.slice(0, 1)}`, '/work/proj', 'local', 'm', 1700000000, 1700000000, `n-${id}`);
     sdb.prepare('INSERT INTO message_nodes VALUES (?,?,?)').run(id, `n-${id}`, JSON.stringify({ role: 'assistant', content: 'done, your call' }));
   }
   sdb.close();
@@ -92,7 +92,7 @@ test('CLI session stopped on a permission prompt: last message has tool calls + 
   const X = 'xxxxxxxx-0000-0000-0000-000000000009', now = Math.floor(Date.now() / 1000);
   const sdb = new DatabaseSync(path.join(ctx.dir, 'sessions.db'));
   const add = (id, last, at = now) => {
-    sdb.prepare('INSERT INTO sessions VALUES (?,?,?,?,?,?,?,0,?)').run(id, 't', '/tmp', 'local', 'm', now, at, 'n1');
+    sdb.prepare('INSERT INTO sessions VALUES (?,?,?,?,?,?,?,0,?)').run(id, 't', '/work/proj', 'local', 'm', now, at, 'n1');
     sdb.prepare('INSERT INTO message_nodes VALUES (?,?,?)').run(id, 'n1', JSON.stringify({ role: 'system', content: 'x' }));
     sdb.prepare('INSERT INTO message_nodes VALUES (?,?,?)').run(id, 'n2', JSON.stringify(last));
   };

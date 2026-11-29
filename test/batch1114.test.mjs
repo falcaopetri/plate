@@ -32,3 +32,13 @@ test('request images: saved under requests-img, read back, bad names refused', (
   assert.throws(() => store.saveRequestImage('data:text/html;base64,AAAA'), /image required/);
   assert.throws(() => store.readRequestImage('../sources.md'), /bad image name/);
 });
+
+test('session_ignore (default /tmp) and name-matched workstreams', () => {
+  assert.equal(store.sessionIgnored('/tmp/x'), true);
+  assert.equal(store.sessionIgnored('/private/tmp'), true);
+  assert.equal(store.sessionIgnored('/tmpfoo'), false);
+  const byName = new Map([['herdr-dotfiles', 'hd']]);
+  assert.equal(store.routeSession({ herdrSpace: 'Herdr-Dotfiles' }, [], byName), 'hd');
+  assert.equal(store.routeSession({ cwd: `${process.env.HOME}/Not Synced/herdr-dotfiles/.scratch/x` }, [], byName), 'hd');
+  assert.equal(store.routeSession({ cwd: `${process.env.HOME}/Documents` }, [], new Map([['documents', 'd']])), null);
+});
