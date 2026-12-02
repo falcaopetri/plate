@@ -40,6 +40,8 @@ fs.chmodSync(hcFake, 0o755);
 const hcCalls = () => (fs.existsSync(hcLog) ? fs.readFileSync(hcLog, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []);
 const claudeRoot = path.join(dir, 'claude-projects');
 process.env.CLAUDE_PROJECTS_DIR = claudeRoot;
+const chatState = path.join(dir, 'chat-state');
+process.env.HERDR_CHAT_STATE = chatState;
 const waitFor = async (pred) => { for (let n = 0; n < 60 && !pred(); n++) await sleep(100); };
 const bin = path.join(dir, 'devin-fake.mjs');
 fs.writeFileSync(bin, '#!/usr/bin/env node\nprocess.exit(0);\n');
@@ -63,7 +65,7 @@ test('two sessions of one workstream: a space named like it, then a second tab i
   assert.deepEqual([c[2].cmd, c[2].id, c[2].confirmed], ['tab.close', 'tb', true]);
   // the review prompt goes to the chat host once it is idle: inspect --wait phase=idle, then send
   await waitFor(() => hcCalls().some((x) => x[0] === 'send'));
-  assert.deepEqual(hcCalls(), [['inspect', '--chat', c[1].props.chat, '--wait', 'phase=idle', '--timeout', '90'], ['send', '--chat', c[1].props.chat, '/code-review ' + PR1]]);
+  assert.deepEqual(hcCalls(), [['inspect', '--chat', c[1].props.chat, '--state-dir', chatState, '--wait', 'phase=idle', '--timeout', '90'], ['send', '--chat', c[1].props.chat, '--state-dir', chatState, '/code-review ' + PR1]]);
   addSession('s1'); // what the interactive Devin in the tab does
   for (let n = 0; n < 50 && runs[PR1].state === 'running'; n++) await sleep(200);
   assert.equal(runs[PR1].state, 'done');
@@ -112,13 +114,13 @@ test('a session started from Plate: goal as the tab name and props, folder, agen
   await assert.rejects(createSessionInHerdr({ goal, cwd: aFile, agent: 'claude' }), /absolute folder/); // a file is no folder
   fs.writeFileSync(calls, ''); fs.writeFileSync(hcLog, '');
   const r = await createSessionInHerdr({ goal, cwd: work, agent: 'claude', prompt: 'oi', workstream: 'Fresh' });
-  assert.deepEqual(r, { opened: true, space: 'Fresh', tab: 'Revisar o PR do carrinho com muita calm…', chat: r.chat });
+  assert.deepEqual(r, { opened: true, space: 'Fresh', tab: 'Revisar o PR do carrinho com muita calm…', chat: r.chat, firstMessage: 'sent' });
   const tab = logged().find((x) => x.cmd === 'tab.new');
   assert.ok(tab.space); // the existing space named Fresh
   assert.equal(tab.name, r.tab);
   assert.deepEqual(tab.props, { chat: r.chat, provider: 'claude', cwd: work, goal });
   await waitFor(() => hcCalls().some((x) => x[0] === 'send'));
-  assert.deepEqual(hcCalls().find((x) => x[0] === 'send'), ['send', '--chat', r.chat, 'oi']);
+  assert.deepEqual(hcCalls().find((x) => x[0] === 'send'), ['send', '--chat', r.chat, '--state-dir', chatState, 'oi']);
 });
 
 test('a session card click resumes a claude or devin session as a chat; other tools are left to their own link', async () => {
