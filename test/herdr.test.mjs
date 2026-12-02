@@ -41,12 +41,12 @@ const hcCalls = () => (fs.existsSync(hcLog) ? fs.readFileSync(hcLog, 'utf8').tri
 const claudeRoot = path.join(dir, 'claude-projects');
 process.env.CLAUDE_PROJECTS_DIR = claudeRoot;
 const chatState = path.join(dir, 'chat-state');
-process.env.HERDR_CHAT_STATE = chatState;
+process.env.PLATE_CHAT_STATE = chatState;
 const waitFor = async (pred) => { for (let n = 0; n < 60 && !pred(); n++) await sleep(100); };
 const bin = path.join(dir, 'devin-fake.mjs');
 fs.writeFileSync(bin, '#!/usr/bin/env node\nprocess.exit(0);\n');
 fs.chmodSync(bin, 0o755);
-Object.assign(process.env, { HERDR_CHAT_HOST: hcFake, PLATE_DATA_DIR: dir, DEVIN_SESSIONS_DB: db, DEVIN_DESKTOP_STATE: path.join(dir, 'none.vscdb'), DEVIN_BIN: bin, HERDR_APP_BIN: fake, PLATE_NO_SCHEDULE: '1', PLATE_CACHE_DIR: path.join(dir, 'cache') });
+Object.assign(process.env, { PLATE_CHAT_HOST: hcFake, PLATE_DATA_DIR: dir, DEVIN_SESSIONS_DB: db, DEVIN_DESKTOP_STATE: path.join(dir, 'none.vscdb'), DEVIN_BIN: bin, HERDR_APP_BIN: fake, PLATE_NO_SCHEDULE: '1', PLATE_CACHE_DIR: path.join(dir, 'cache') });
 const { startReview, runs } = await import('../lib/devinrun.mjs');
 const { readItems } = await import('../lib/store.mjs');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -114,7 +114,7 @@ test('a session started from Plate: goal as the tab name and props, folder, agen
   await assert.rejects(createSessionInHerdr({ goal, cwd: aFile, agent: 'claude' }), /absolute folder/); // a file is no folder
   fs.writeFileSync(calls, ''); fs.writeFileSync(hcLog, '');
   const r = await createSessionInHerdr({ goal, cwd: work, agent: 'claude', prompt: 'oi', workstream: 'Fresh' });
-  assert.deepEqual(r, { opened: true, space: 'Fresh', tab: 'Revisar o PR do carrinho com muita calm…', chat: r.chat, firstMessage: 'sent' });
+  assert.deepEqual(r, { opened: true, space: 'Fresh', tab: 'Revisar o PR do carrinho com muita calm…', chat: r.chat, firstMessage: 'sending' });
   const tab = logged().find((x) => x.cmd === 'tab.new');
   assert.ok(tab.space); // the existing space named Fresh
   assert.equal(tab.name, r.tab);
