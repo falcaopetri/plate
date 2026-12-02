@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PLAT-4 · protótipo descartável (não é o app)</title>
+<!--
+  THROWAWAY PROTOTYPE for PLAT-4. Not part of the Plate app: it is not under public/, it is not served by server.mjs,
+  and it uses invented mock data only (no real workstreams, items or vault content).
+  Purpose: let Antonio compare two drawings per question (kanban, area/project/task, time-sensitive priority).
+-->
+<style>
+  :root { --bg:#07100f; --surface:rgba(255,255,255,.035); --surface-2:rgba(255,255,255,.06); --surface-3:rgba(255,255,255,.09);
+    --line:rgba(255,255,255,.08); --line-2:rgba(255,255,255,.14); --text:#eef3f1; --text-2:#b7c4c0; --text-3:#7f8e8a;
+    --accent:#ffa56e; --accent-soft:rgba(255,165,110,.14); --accent-line:rgba(255,165,110,.45);
+    --late:#ff6b6b; --today:#ffd166; --live:#7bd88f; --area:#8fb8ff; --proj:#c3a6ff; --res:#7fd0e0; --arch:#6c7a76; --mono: ui-monospace, Menlo, monospace; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 14px/1.4 -apple-system, system-ui, sans-serif; color:var(--text); min-height:100vh;
+    background: radial-gradient(900px 500px at 10% -10%, rgba(123,216,143,.10), transparent 60%), radial-gradient(800px 500px at 110% 0%, rgba(255,165,110,.08), transparent 60%), var(--bg); }
+  header { padding: 14px 20px 8px; display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; border-bottom:1px solid var(--line); }
+  header h1 { font-size:15px; margin:0 12px 0 0; font-weight:600; }
+  .warn { font-size:12px; color:var(--text-3); }
+  nav.tabs { display:flex; flex-wrap:wrap; gap:6px; }
+  nav.tabs button { font:inherit; color:var(--text-2); background:var(--surface); border:1px solid var(--line); border-radius:999px; padding:6px 12px; cursor:pointer; }
+  nav.tabs button[aria-pressed="true"] { color:var(--text); border-color:var(--accent-line); background:var(--accent-soft); }
+  main { padding: 16px 20px 40px; }
+  .view { display:none; } .view.on { display:block; }
+  .note { color:var(--text-2); font-size:13px; max-width: 880px; margin: 0 0 14px; }
+  .note b { color: var(--text); }
+  .chip { display:inline-block; font-size:11px; padding:1px 7px; border-radius:999px; border:1px solid var(--line-2); color:var(--text-2); white-space:nowrap; }
+  .chip.late { color:var(--late); border-color:rgba(255,107,107,.5); }
+  .chip.today { color:var(--today); border-color:rgba(255,209,102,.5); }
+  .chip.ts { color:var(--accent); border-color:var(--accent-line); background:var(--accent-soft); }
+  .chip.area { color:var(--area); } .chip.proj { color:var(--proj); } .chip.res { color:var(--res); } .chip.arch { color:var(--arch); }
+  .card { background:var(--surface-2); border:1px solid var(--line); border-left:3px solid var(--line-2); border-radius:10px; padding:9px 11px; margin:0 0 8px; cursor:grab; }
+  .card.ts { border-left-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent-line); }
+  .card .t { font-weight:550; margin-bottom:5px; }
+  .card .m { display:flex; flex-wrap:wrap; gap:5px; align-items:center; }
+  .card .why { font-size:12px; color:var(--text-3); margin-top:5px; }
+  .board { display:grid; grid-template-columns: repeat(5, minmax(190px, 1fr)); gap:12px; align-items:start; }
+  .col { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:10px; min-height:200px; }
+  .col h2 { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--text-2); margin:2px 4px 10px; display:flex; justify-content:space-between; }
+  .col.over { border-color: var(--accent-line); background: var(--accent-soft); }
+  .col.full h2 .cnt { color: var(--late); }
+  .wip-note { font-size:11px; color:var(--text-3); margin:-4px 4px 8px; }
+  .toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:var(--surface-3); border:1px solid var(--accent-line); padding:8px 14px; border-radius:999px; font-size:13px; display:none; }
+  .toast.on { display:block; }
+  .lanes { display:grid; grid-template-columns: 220px 1fr; gap:14px; align-items:start; }
+  .lane { background:var(--surface); border:1px dashed var(--line-2); border-radius:14px; padding:10px; margin-bottom:10px; min-height:78px; }
+  .lane h2 { font-size:12px; margin:0 0 6px; color:var(--text-2); text-transform:uppercase; letter-spacing:.05em; }
+  .lane.over { border-color: var(--accent-line); background: var(--accent-soft); }
+  .lane small { color:var(--text-3); display:block; margin-bottom:6px; }
+  .tree { font-size:13px; }
+  .tree .row { padding:6px 8px; border-radius:8px; display:flex; gap:8px; align-items:center; }
+  .tree .row:hover { background:var(--surface-2); }
+  .tree .ind1 { margin-left:20px; } .tree .ind2 { margin-left:42px; }
+  .tree .leaf { color:var(--text-2); }
+  .legend { display:grid; grid-template-columns: repeat(2, minmax(200px, 1fr)); gap:8px; margin:12px 0 0; }
+  .legend div { background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:8px 10px; font-size:12.5px; color:var(--text-2); }
+  .timeline section { margin-bottom:14px; }
+  .timeline h2 { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--text-2); margin:0 0 6px; }
+  .rank { width:100%; border-collapse:collapse; }
+  .rank td { padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  .bar { height:6px; background:var(--surface-3); border-radius:99px; width:140px; overflow:hidden; }
+  .bar i { display:block; height:100%; background:linear-gradient(90deg, var(--accent), var(--late)); }
+  .score { font-family:var(--mono); color:var(--text-2); font-size:12px; }
+  .formula { font-family:var(--mono); font-size:12px; color:var(--text-3); margin-top:12px; }
+  label.tg { display:inline-flex; gap:6px; align-items:center; color:var(--text-2); font-size:13px; margin: 0 0 12px; cursor:pointer; }
+  @media (max-width: 760px) {
+    .board { grid-template-columns: 1fr 1fr; } .lanes { grid-template-columns: 1fr; } .legend { grid-template-columns: 1fr; }
+    .bar { width: 70px; } header h1 { width:100%; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>PLAT-4 · protótipo descartável</h1>
+  <nav class="tabs" id="tabs">
+    <button data-v="k1" aria-pressed="true">Kanban A · colunas por fluxo</button>
+    <button data-v="k2" aria-pressed="false">Kanban B · raias por área</button>
+    <button data-v="c1" aria-pressed="false">Categorias A · pela posição na árvore</button>
+    <button data-v="c2" aria-pressed="false">Categorias B · arrastar p/ faixa</button>
+    <button data-v="p1" aria-pressed="false">Prioridade A · faixas de tempo</button>
+    <button data-v="p2" aria-pressed="false">Prioridade B · ranking com motivo</button>
+    <button data-v="perg" aria-pressed="false">Perguntas</button>
+  </nav>
+  <span class="warn">dados fictícios · 2026-12-02 · sem persistência</span>
+</header>
+<main>
+
+<!-- ============ K1 ============ -->
+<section class="view on" id="k1">
+  <p class="note"><b>Kanban A.</b> Colunas = fluxo. <b>Esperando</b> = bloqueado por outra pessoa ou sistema; o que pede <i>você</i> fica na coluna de origem, marcado com ⏱. <b>Fazendo</b> é o Focus now: as vagas de <code>doing_limit</code> (padrão 4, de 1 a 9) e o mesmo bloqueio ("focus now is full"), agora visível como WIP. Uma workstream em foco também ocupa vaga, como no <code>setDoing</code>. Arraste um cartão; soltar em Fazendo cheio é recusado. <b>Proposta:</b> arrastar para Feito libera a vaga (hoje é o ✓ que faz isso).</p>
+  <div class="board" id="board1"></div>
+</section>
+
+<!-- ============ K2 ============ -->
+<section class="view" id="k2">
+  <p class="note"><b>Kanban B.</b> Raias = áreas de responsabilidade (PARA); colunas = fluxo. <b>Esperando</b> = bloqueado por outra pessoa ou sistema, como em A. O limite de Fazendo vale para o quadro inteiro (4 vagas, como hoje), e cada raia mostra quanto dela está em foco.</p>
+  <div style="overflow-x:auto"><div class="board" id="board2" style="min-width:960px;grid-template-columns: 150px repeat(5, minmax(170px,1fr));"></div></div>
+</section>
+
+<!-- ============ C1 ============ -->
+<section class="view" id="c1">
+  <p class="note"><b>Categorias A.</b> Quase nenhum campo novo. Área = filho direto de "On my plate". Projeto = tem <b>data-alvo</b>; sem data, fica <i>a classificar</i>. Workstream hoje não tem campo de prazo, então este desenho depende de decidir de onde vem a data (pergunta 3). O único dado extra que a posição não dá é a marca de <b>recurso/arquivo</b> (o PARA separa isso, a árvore não).</p>
+  <div class="tree" id="tree1"></div>
+  <div class="legend">
+    <div><span class="chip area">ÁREA</span> responsabilidade contínua (saúde, finanças, casa). Anel grande no mapa, nunca "termina".</div>
+    <div><span class="chip proj">PROJETO</span> tem data-alvo. Sem data: <span class="chip">A CLASSIFICAR</span>. Pode ser filho de uma área.</div>
+    <div><span class="chip res">RECURSO</span> assunto de interesse, sem ação pendente (o "Resources" do PARA).</div>
+    <div><span class="chip arch">ARQUIVO</span> encerrado; sai da vista por padrão (hoje: state done/archived).</div>
+    <div><span class="chip">TAREFA</span> item (Todoist, TaskNotes, PR, sessão, nota). Nunca é workstream.</div>
+    <div><span class="chip ts">⏱ tempo</span> time-sensitive: marcador transversal (regra no desenho de prioridade), não uma categoria.</div>
+  </div>
+</section>
+
+<!-- ============ C2 ============ -->
+<section class="view" id="c2">
+  <p class="note"><b>Categorias B.</b> Classificação explícita, do jeito que o AGENTS.md pede: você <b>arrasta</b> o workstream para uma faixa e o Plate grava o campo <code>kind:</code> (nunca edição manual do .md). Cartões sem faixa continuam como hoje.</p>
+  <div class="lanes">
+    <div>
+      <div class="lane" data-kind="area"><h2>Área</h2><small>responsabilidade contínua</small></div>
+      <div class="lane" data-kind="proj"><h2>Projeto</h2><small>tem fim</small></div>
+      <div class="lane" data-kind="res"><h2>Recurso</h2><small>só referência</small></div>
+      <div class="lane" data-kind="arch"><h2>Arquivo</h2><small>encerrado (hoje: archive)</small></div>
+      <div class="lane" data-kind=""><h2>Sem classificar</h2><small>como hoje</small></div>
+    </div>
+    <div>
+      <p class="note" style="margin:0 0 6px"><b>Árvore atual</b>, só para comparar (os rótulos à esquerda mudam com as faixas):</p><div id="unassigned" class="tree"></div>
+      <p class="note" style="margin-top:12px">Tarefas (itens) não entram nas faixas: continuam no kanban/Inbox. Um projeto pode ser filho de uma área; a faixa grava só a categoria, a árvore segue sendo a hierarquia.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ P1 ============ -->
+<section class="view" id="p1">
+  <p class="note"><b>Prioridade A.</b> Faixas de tempo no topo. <b>Time-sensitive (⏱)</b> = vence em até 7 dias (ou já venceu) ou tem sinal externo (alguém esperando você, review pedido, atividade nova). Cada cartão diz <i>por que</i> está ali. Adiado (snooze) silencia até a data e dispensado some até ser restaurado; um lembrete futuro não silencia nada.</p>
+  <div class="timeline" id="tl1"></div>
+</section>
+
+<!-- ============ P2 ============ -->
+<section class="view" id="p2">
+  <p class="note"><b>Prioridade B.</b> Uma lista só, ordenada por um escore visível. Mesma regra de ⏱ do desenho A; o filtro "só time-sensitive" esconde o resto. Sem a ordenação por tipo de hoje.</p>
+  <label class="tg"><input type="checkbox" id="tsOnly"> só time-sensitive</label>
+  <table class="rank" id="rank2"></table>
+  <p class="formula">escore = prazo (atrasado 100 · hoje 80 · ≤3d 50 · ≤7d 25) + esperando você 30 + review pedido 20 + atividade nova 15 + em Fazendo 15</p>
+</section>
+
+<!-- ============ PERGUNTAS ============ -->
+<section class="view" id="perg">
+  <p class="note"><b>Perguntas para você.</b> Responda com a letra de cada desenho, ou diga o que misturar.</p>
+  <ol class="note" style="max-width:880px">
+    <li><b>Kanban:</b> A (colunas por fluxo) ou B (raias por área)? Ou uma coluna Fazendo global com as áreas só como cor?</li>
+    <li><b>Focus now:</b> arrastar para Feito deve liberar a vaga? Uma workstream em foco ocupa vaga, como hoje? O padrão de 4 vagas serve?</li>
+    <li><b>Área e projeto:</b> de onde vem a data de um projeto: um campo novo de prazo no workstream, ou as datas das tarefas dele? Sem data, ele fica “a classificar”?</li>
+    <li><b>Categorias:</b> A (derivada da posição, quase sem campo novo) ou B (você arrasta para a faixa e o Plate grava <code>kind:</code>)? “Arquivo” é o mesmo que o archive de hoje, ou uma faixa à parte?</li>
+    <li><b>Time-sensitive:</b> vence em até 7 dias, mais sinais externos (alguém esperando você, review pedido, atividade nova), está certo? E prioridade em faixas de tempo (A) ou ranking com escore (B)?</li>
+  </ol>
+</section>
+
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+// ---------- mock data (invented; no real workstream, item or vault content) ----------
+const TODAY = '2026-12-02';
+const AREAS = [
+  { id: 'casa', name: 'Casa', kind: 'area' },
+  { id: 'saude', name: 'Saúde', kind: 'area' },
+  { id: 'financas', name: 'Finanças', kind: 'area' },
+  { id: 'carreira', name: 'Carreira', kind: 'area' },
+  { id: 'livros', name: 'Leituras', kind: 'res' },
+  { id: 'antigo', name: 'Viagem 2024', kind: 'arch' },
+];
+const PROJS = [
+  { id: 'reforma', name: 'Reforma da cozinha', parent: 'casa', kind: 'proj', target: '2026-12-20' },
+  { id: 'exame', name: 'Exame anual', parent: 'saude', kind: 'proj', target: '2026-12-09' },
+  { id: 'imposto', name: 'Declaração de IR', parent: 'financas', kind: 'proj', target: '2026-12-15' },
+  { id: 'promo', name: 'Revisão de carreira', parent: 'carreira', kind: '' },
+];
+// items: col = flow column (inbox|next|doing|waiting|done); due/target/why are mock
+const ITEMS = [
+  { id: 'w1', t: 'Reforma da cozinha', src: 'workstream', ws: true, area: 'casa', col: 'doing', due: null, why: 'workstream em foco · ocupa 1 vaga' },
+  { id: 'i1', t: 'Pagar boleto do condomínio', src: 'todoist', area: 'financas', col: 'doing', due: '2026-12-01', why: 'vencido ontem' },
+  { id: 'i2', t: 'Revisar PR do módulo de cobrança', src: 'pr', area: 'carreira', col: 'doing', due: null, why: 'review pedido', review: true },
+  { id: 'i3', t: 'Ligar pro encanador', src: 'todoist', area: 'casa', col: 'next', due: '2026-12-02', why: 'vence hoje', proj: 'reforma' },
+  { id: 'i4', t: 'Responder Devin: escolher azulejo', src: 'sessão', area: 'casa', col: 'next', due: null, why: 'sessão esperando você', waiting: true, proj: 'reforma' },
+  { id: 'i5', t: 'Levar exame de sangue (jejum)', src: 'todoist', area: 'saude', col: 'next', due: '2026-12-05', why: 'em 3 dias', proj: 'exame' },
+  { id: 'i6', t: 'Enviar comprovantes para o contador', src: 'todoist', area: 'financas', col: 'next', due: '2026-12-15', why: 'em 13 dias', proj: 'imposto' },
+  { id: 'i7', t: 'Orçar pia e torneira', src: 'nota', area: 'casa', col: 'next', due: null, why: '', proj: 'reforma' },
+  { id: 'i8', t: 'Ler capítulo 4 do livro de finanças', src: 'nota', area: 'livros', col: 'inbox', due: null, why: '' },
+  { id: 'i9', t: 'Comentário novo no ticket do cliente', src: 'ticket', area: 'carreira', col: 'inbox', due: null, why: 'atividade nova', activity: true },
+  { id: 'i10', t: 'Renovar seguro do carro', src: 'todoist', area: 'financas', col: 'next', due: null, why: '' },
+  { id: 'i11', t: 'Fotos da viagem de 2024', src: 'nota', area: 'antigo', col: 'done', due: null, why: '' },
+  { id: 'i12', t: 'Montar plano de estudo de inglês', src: 'nota', area: 'carreira', col: 'next', due: null, why: '' },
+  { id: 'i14', t: 'Aguardar resposta do contador sobre comprovantes', src: 'nota', area: 'financas', col: 'waiting', due: null, why: 'aguarda outra pessoa', proj: 'imposto' },
+  { id: 'i13', t: 'Agendar revisão anual do dentista', src: 'todoist', area: 'saude', col: 'done', due: null, why: '' },
+];
+const WIP = 4;
+const COLS = [['inbox', 'Inbox'], ['next', 'Próximo'], ['doing', 'Fazendo'], ['waiting', 'Esperando'], ['done', 'Feito']];
+const areaName = (id) => (AREAS.find((a) => a.id === id) || PROJS.find((p) => p.id === id) || { name: id }).name;
+const projName = (id) => (PROJS.find((p) => p.id === id) || { name: '' }).name;
+const dayDiff = (d) => Math.round((Date.parse(d) - Date.parse(TODAY)) / 864e5);
+const SRC = { todoist: 'Todoist', pr: 'PR', sessão: 'Sessão', nota: 'Nota', ticket: 'Ticket', workstream: 'Workstream' };
+// time-sensitive is derived, not stored: vence em até 7 dias (ou já venceu) ou sinal externo
+const isTs = (i) => (!!i.due && dayDiff(i.due) <= 7) || !!i.waiting || !!i.review || !!i.activity;
+// escore: the same numbers the ranking shows
+const scoreOf = (i) => { let s = 0; if (i.due) { const n = dayDiff(i.due); s += n < 0 ? 100 : n === 0 ? 80 : n <= 3 ? 50 : n <= 7 ? 25 : 0; }
+  if (i.waiting) s += 30; if (i.review) s += 20; if (i.activity) s += 15; if (i.col === 'doing') s += 15; return s; };
+const toast = (msg) => { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2600); };
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const dueChip = (d) => { if (!d) return ''; const n = dayDiff(d); return `<span class="chip ${n < 0 ? 'late' : n === 0 ? 'today' : ''}">${n < 0 ? `${-n}d atrasado` : n === 0 ? 'hoje' : `em ${n}d`}</span>`; };
+const card = (i, opts = {}) => `<div class="card ${isTs(i) && i.col !== 'done' ? 'ts' : ''}" draggable="true" data-id="${i.id}">
+  <div class="t">${isTs(i) && i.col !== 'done' ? '⏱ ' : ''}${esc(i.t)}</div>
+  <div class="m"><span class="chip">${SRC[i.src] || i.src}</span>${opts.area !== false ? `<span class="chip area">${esc(areaName(i.area))}</span>` : ''}${i.proj ? `<span class="chip proj">${esc(projName(i.proj))}</span>` : ''}${dueChip(i.due)}</div>
+  ${i.why && opts.why !== false && i.col !== 'done' ? `<div class="why">${esc(i.why)}</div>` : ''}</div>`;
+
+// ---------- Kanban A: columns by flow, Fazendo = Focus now with WIP ----------
+const board1 = document.getElementById('board1');
+function drawBoard1() {
+  const fz = ITEMS.filter((i) => i.col === 'doing').length;
+  board1.innerHTML = COLS.map(([k, label]) => {
+    const list = ITEMS.filter((i) => i.col === k);
+    const isDoing = k === 'doing';
+    const full = isDoing && fz >= WIP;
+    return `<div class="col ${full ? 'full' : ''}" data-col="${k}">
+      <h2>${label}<span class="cnt">${isDoing ? `${fz}/${WIP}` : list.length}</span></h2>
+      ${isDoing ? `<div class="wip-note">${full ? 'cheio: termine ou solte uma antes de trazer outra' : `limite ${WIP} · Focus now`}</div>` : ''}
+      ${list.map((i) => card(i)).join('')}</div>`;
+  }).join('');
+}
+board1.addEventListener('dragstart', (e) => { const c = e.target.closest('.card'); if (c) e.dataTransfer.setData('text/plain', c.dataset.id); });
+board1.addEventListener('dragover', (e) => { const c = e.target.closest('.col'); if (c) { e.preventDefault(); c.classList.add('over'); } });
+board1.addEventListener('dragleave', (e) => { const c = e.target.closest('.col'); if (c) c.classList.remove('over'); });
+board1.addEventListener('drop', (e) => {
+  e.preventDefault();
+  const col = e.target.closest('.col'); if (!col) return;
+  col.classList.remove('over');
+  const it = ITEMS.find((x) => x.id === e.dataTransfer.getData('text/plain')); if (!it) return;
+  const to = col.dataset.col;
+  if (to === 'doing' && it.col !== 'doing' && ITEMS.filter((x) => x.col === 'doing').length >= WIP) return toast(`Fazendo cheio (${WIP}/${WIP}): termine ou solte uma antes`);
+  it.col = to; redrawAll();
+});
+
+// ---------- Kanban B: swimlanes by area, columns by flow, one WIP for the whole board ----------
+const board2 = document.getElementById('board2');
+function drawBoard2() {
+  const fz = ITEMS.filter((i) => i.col === 'doing').length;
+  const cols = COLS;
+  const head = `<div></div>` + cols.map(([k, l]) => `<div class="col" style="min-height:0;padding:8px"><h2>${l}<span class="cnt">${k === 'doing' ? `${fz}/${WIP}` : ''}</span></h2></div>`).join('');
+  const lanes = AREAS.map((a) => {  // every area keeps its lane, even one marked Arquivo: its cards in focus still count
+    const row = cols.map(([k]) => {
+      const list = ITEMS.filter((i) => i.area === a.id && i.col === k);
+      return `<div class="col" data-col="${k}" data-area="${a.id}" style="min-height:90px;padding:8px">${list.map((i) => card(i, { area: false })).join('')}</div>`;
+    }).join('');
+    const inFocus = ITEMS.filter((i) => i.area === a.id && i.col === 'doing').length;
+    return `<div style="padding:8px 6px"><span class="chip ${a.kind === 'res' ? 'res' : a.kind === 'arch' ? 'arch' : 'area'}">${esc(a.name)}${a.kind === 'arch' ? ' · arquivo' : ''}</span><div class="wip-note">${inFocus ? `${inFocus} em foco` : ''}</div></div>${row}`;
+  }).join('');
+  board2.innerHTML = head + lanes;
+}
+// drag works on board B too (same handlers as A, columns carry the flow key)
+board2.addEventListener('dragstart', (e) => { const c = e.target.closest('.card'); if (c) e.dataTransfer.setData('text/plain', c.dataset.id); });
+board2.addEventListener('dragover', (e) => { const c = e.target.closest('.col[data-col]'); if (c) { e.preventDefault(); c.classList.add('over'); } });
+board2.addEventListener('dragleave', (e) => { const c = e.target.closest('.col[data-col]'); if (c) c.classList.remove('over'); });
+board2.addEventListener('drop', (e) => {
+  e.preventDefault();
+  const col = e.target.closest('.col[data-col]'); if (!col) return;
+  col.classList.remove('over');
+  const it = ITEMS.find((x) => x.id === e.dataTransfer.getData('text/plain')); if (!it) return;
+  const to = col.dataset.col;
+  if (to === 'doing' && it.col !== 'doing' && ITEMS.filter((x) => x.col === 'doing').length >= WIP) return toast(`Fazendo cheio (${WIP}/${WIP}): termine ou solte uma antes`);
+  if (it.ws && col.dataset.area !== it.area) return toast('Workstream muda de área reorganizando a árvore no mapa, não pelo kanban nem pelas faixas');
+  it.col = to; it.area = col.dataset.area;
+  // a project from another area stays behind: its chip would lie about where the card sits
+  if (it.proj && !PROJS.some((p) => p.id === it.proj && p.parent === it.area)) it.proj = null;
+  redrawAll();
+});
+
+// ---------- Categories A: tree, category from position + content ----------
+function drawTree1() {
+  const row = (cls, chip, name, extra = '') => `<div class="row ${cls}">${chip}<span>${esc(name)}</span><span style="margin-left:auto">${extra}</span></div>`;
+  const openIn = (a) => ITEMS.filter((x) => x.area === a && !x.ws && x.col !== 'done').length;
+  let out = `<div class="row"><span class="chip">RAIZ</span><b>On my plate</b><span class="chip" style="margin-left:auto">workstream raiz</span></div>`;
+  for (const a of AREAS) {
+    const cat = { area: '<span class="chip area">ÁREA</span>', res: '<span class="chip res">RECURSO</span>', arch: '<span class="chip arch">ARQUIVO</span>', proj: '<span class="chip proj">PROJETO</span>' }[a.kind] || '<span class="chip">A CLASSIFICAR</span>';
+    out += row('ind1', cat, a.name, `<span class="leaf">${openIn(a.id)} aberto(s)</span>`);
+    for (const p of PROJS.filter((x) => x.parent === a.id)) {
+      // the rule: a project has a target date; without one it is not decided yet
+      out += row('ind2', p.target ? '<span class="chip proj">PROJETO</span>' : '<span class="chip">A CLASSIFICAR</span>', p.name, `<span class="chip">${p.target ? `alvo ${p.target.slice(5)}` : 'sem data'}</span>`);
+    }
+    for (const i of ITEMS.filter((x) => x.area === a.id && !x.proj && !x.ws && x.col !== 'done').slice(0, 2)) out += `<div class="row ind2 leaf"><span class="chip">TAREFA</span>${esc(i.t)}</div>`;
+  }
+  document.getElementById('tree1').innerHTML = out;
+}
+
+// ---------- Categories B: drag a workstream onto a lane writes kind ----------
+const KIND_LABEL = { area: 'Área', proj: 'Projeto', res: 'Recurso', arch: 'Arquivo', '': 'Sem classificar' };
+function drawLanes() {
+  const wsList = AREAS.filter((a) => true).concat(PROJS);
+  const by = (k) => wsList.filter((w) => (w.kind || '') === k);
+  document.querySelectorAll('.lane').forEach((lane) => {
+    const k = lane.dataset.kind;
+    lane.querySelectorAll('.ws').forEach((n) => n.remove());
+    by(k).forEach((w) => { const d = document.createElement('div'); d.className = 'ws row chip'; d.draggable = true; d.dataset.ws = w.id; d.style.cssText = 'display:block;margin:4px 0;padding:5px 8px;border-radius:8px;background:var(--surface-2);color:var(--text);font-size:13px;white-space:normal;'; d.textContent = `${w.name}${w.parent ? ` · dentro de ${areaName(w.parent)}` : ''}`; lane.appendChild(d); });
+  });
+  const un = document.getElementById('unassigned');
+  const rest = wsList.filter((w) => !w.kind);
+  un.innerHTML = `<div class="row"><b>On my plate</b></div>` + wsList.map((w) => `<div class="row ind1" style="${w.kind ? 'opacity:.5' : ''}">${w.kind ? `<span class="chip">${KIND_LABEL[w.kind]}</span>` : '<span class="chip">?</span>'}${esc(w.name)}</div>`).join('');
+}
+document.addEventListener('dragstart', (e) => { const n = e.target.closest('[data-ws]'); if (n) e.dataTransfer.setData('text/x-ws', n.dataset.ws); });
+document.addEventListener('dragover', (e) => { const l = e.target.closest('.lane'); if (l) { e.preventDefault(); l.classList.add('over'); } });
+document.addEventListener('dragleave', (e) => { const l = e.target.closest('.lane'); if (l) l.classList.remove('over'); });
+document.addEventListener('drop', (e) => {
+  const l = e.target.closest('.lane'); if (!l) return; e.preventDefault(); l.classList.remove('over');
+  const id = e.dataTransfer.getData('text/x-ws'); const w = [...AREAS, ...PROJS].find((x) => x.id === id); if (!w) return;
+  w.kind = l.dataset.kind; redrawAll(); toast(`${w.name} → ${KIND_LABEL[w.kind]} (grava kind: ${w.kind || '—'})`);
+});
+
+// ---------- Priority A: time bands ----------
+function drawTimeline() {
+  const open = ITEMS.filter((i) => i.col !== 'done' && !i.ws);
+  const band = (i) => { const n = i.due ? dayDiff(i.due) : null; if (n !== null && n < 0) return 0; if (n === 0) return 1; if (n !== null && n <= 7) return 2; if (isTs(i)) return 3; return 4; };
+  const names = ['Atrasado', 'Hoje', 'Até 7 dias', 'Sinal externo, sem prazo próximo', 'Sem pressa'];
+  const groups = names.map(() => []);
+  open.forEach((i) => groups[band(i)].push(i));
+  groups.forEach((g) => g.sort((a, b) => scoreOf(b) - scoreOf(a)));
+  document.getElementById('tl1').innerHTML = groups.map((g, n) => g.length ? `<section><h2>${names[n]} · ${g.length}</h2>${g.map((i) => card(i)).join('')}</section>` : '').join('');
+}
+
+// ---------- Priority B: ranked list with visible score ----------
+function drawRank() {
+  const only = document.getElementById('tsOnly').checked;
+  const list = ITEMS.filter((i) => i.col !== 'done' && !i.ws && (!only || isTs(i))).sort((a, b) => scoreOf(b) - scoreOf(a));
+  const max = Math.max(1, ...list.map(scoreOf));
+  document.getElementById('rank2').innerHTML = list.map((i) => `<tr><td style="width:150px"><div class="bar"><i style="width:${Math.round(scoreOf(i) / max * 100)}%"></i></div></td>
+    <td><span class="score">${scoreOf(i)}</span></td><td>${isTs(i) ? '<span class="chip ts">⏱</span> ' : ''}${esc(i.t)}</td>
+    <td>${i.why ? `<span class="chip">${esc(i.why)}</span>` : ''}</td><td><span class="chip">${COLS.find((c) => c[0] === i.col)[1]}</span></td></tr>`).join('') || '<tr><td>nada time-sensitive agora</td></tr>';
+}
+document.getElementById('tsOnly').addEventListener('change', drawRank);
+
+// ---------- tabs ----------
+document.getElementById('tabs').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-v]'); if (!b) return;
+  document.querySelectorAll('#tabs button').forEach((x) => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+  document.querySelectorAll('.view').forEach((v) => v.classList.toggle('on', v.id === b.dataset.v));
+});
+// every view reads the same ITEMS: any change redraws all of them
+function redrawAll() { drawBoard1(); drawBoard2(); drawTree1(); drawLanes(); drawTimeline(); drawRank(); }
+redrawAll();
+</script>
+</body>
+</html>
