@@ -17,7 +17,7 @@ PLATE_DATA_DIR=/path/to/Plate npm start   # point at another data folder (e.g. o
 The Claude preview tooling uses `.claude/launch.json` (config `plate`).
 
 ## Mac app (optional)
-Not needed anywhere: `npm start` and a browser tab work as always. On a personal Mac, `scripts/build-app.sh` builds `~/Applications/Plate.app` (drag it to the Dock): it starts the server if needed, opens Safari, and the server quits when the last Plate page closes (`PLATE_AUTOQUIT=1`, only set by the app). Nothing changes for a server started with `npm start`. Log: `~/Library/Logs/plate-app.log`.
+Not needed anywhere: `npm start` and a browser tab work as always. On a personal Mac, `scripts/build-app.sh` builds `~/Applications/Plate.app` (drag it to the Dock): it starts the server if needed, opens Safari (or Zen with `scripts/build-app.sh --browser Zen`), and the server quits when the last Plate page closes (`PLATE_AUTOQUIT=1`, only set by the app). Nothing changes for a server started with `npm start`. Log: `~/Library/Logs/plate-app.log`.
 
 ## Devin review of a PR
 
