@@ -33,10 +33,16 @@ if (a[1] === 'space.new') { sp.push({ id: 'sp' + sp.length, name: body.name, mac
 else console.log(JSON.stringify({ space: body.space, tab: 'tb2', terminal: 't2' }));
 `);
 fs.chmodSync(fake, 0o755);
+// fake hc: logs its argv (wait / send are what a chat's prompt uses); `get` answers no pid, so no terminal is "a session"
+const hcLog = path.join(dir, 'hc.jsonl'), hcFake = path.join(dir, 'hc');
+fs.writeFileSync(hcFake, `#!/usr/bin/env node\nimport fs from 'node:fs';\nfs.appendFileSync(${JSON.stringify(hcLog)}, JSON.stringify(process.argv.slice(2)) + '\\n');\nconsole.log('{}');\n`);
+fs.chmodSync(hcFake, 0o755);
+const hcCalls = () => (fs.existsSync(hcLog) ? fs.readFileSync(hcLog, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []);
+const waitFor = async (pred) => { for (let n = 0; n < 60 && !pred(); n++) await sleep(100); };
 const bin = path.join(dir, 'devin-fake.mjs');
 fs.writeFileSync(bin, '#!/usr/bin/env node\nprocess.exit(0);\n');
 fs.chmodSync(bin, 0o755);
-Object.assign(process.env, { PLATE_DATA_DIR: dir, DEVIN_SESSIONS_DB: db, DEVIN_DESKTOP_STATE: path.join(dir, 'none.vscdb'), DEVIN_BIN: bin, HERDR_APP_BIN: fake, PLATE_NO_SCHEDULE: '1', PLATE_CACHE_DIR: path.join(dir, 'cache') });
+Object.assign(process.env, { HC_BIN: hcFake, PLATE_DATA_DIR: dir, DEVIN_SESSIONS_DB: db, DEVIN_DESKTOP_STATE: path.join(dir, 'none.vscdb'), DEVIN_BIN: bin, HERDR_APP_BIN: fake, PLATE_NO_SCHEDULE: '1', PLATE_CACHE_DIR: path.join(dir, 'cache') });
 const { startReview, runs } = await import('../lib/devinrun.mjs');
 const { readItems } = await import('../lib/store.mjs');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -44,12 +50,18 @@ const logged = () => fs.readFileSync(calls, 'utf8').trim().split('\n').filter(Bo
 
 test('two sessions of one workstream: a space named like it, then a second tab in the same space', async () => {
   startReview(PR1);
-  for (let n = 0; n < 50 && !runs[PR1].herdr; n++) await sleep(100);
+  for (let n = 0; n < 300 && !runs[PR1].herdr; n++) await sleep(100);
   assert.equal(runs[PR1].herdr.space, 'My Project');
   let c = logged();
-  assert.deepEqual([c[0].cmd, c[0].name, c[0].tab, c[0].folder], ['space.new', 'My Project', 'Review: PR 1', work]);
-  assert.deepEqual(c[0].argv, [bin, '--', '/code-review ' + PR1]); // Devin's prompt goes after `--`, never as the task
-  assert.equal(c[0].task, undefined);
+  // a new space is made like herdr-chat's launcher: the space, a chat tab (herdr-chat, provider devin), then its first tab closed
+  assert.deepEqual([c[0].cmd, c[0].name, c[0].folder], ['space.new', 'My Project', work]);
+  assert.deepEqual([c[1].cmd, c[1].space, c[1].name, c[1].mod], ['tab.new', 'sp0', 'Review: PR 1', 'chat']);
+  assert.match(c[1].props.chat, /^c-[0-9a-f]{8}$/);
+  assert.deepEqual(c[1].props, { chat: c[1].props.chat, provider: 'devin', cwd: work });
+  assert.deepEqual([c[2].cmd, c[2].id, c[2].confirmed], ['tab.close', 'tb', true]);
+  // the review prompt is typed into the chat's terminal once it is idle (hc wait, then hc send --if idle)
+  await waitFor(() => hcCalls().some((x) => x[0] === 'send'));
+  assert.deepEqual(hcCalls().find((x) => x[0] === 'send'), ['send', 't2', '/code-review ' + PR1, '--if', 'idle', '--json']);
   addSession('s1'); // what the interactive Devin in the tab does
   for (let n = 0; n < 50 && runs[PR1].state === 'running'; n++) await sleep(200);
   assert.equal(runs[PR1].state, 'done');
@@ -57,15 +69,15 @@ test('two sessions of one workstream: a space named like it, then a second tab i
   assert.equal(readItems().find((i) => i.tool === 'devin').anchor, PR1);
 
   startReview(PR2);
-  for (let n = 0; n < 50 && !runs[PR2].herdr; n++) await sleep(100);
+  for (let n = 0; n < 300 && !runs[PR2].herdr; n++) await sleep(100);
   c = logged();
-  assert.equal(c.length, 2);
-  assert.deepEqual([c[1].cmd, c[1].space, c[1].name], ['tab.new', 'sp0', 'Review: PR 2']);
+  assert.equal(c.length, 4); // the second review: one more chat tab in the same space, no new space
+  assert.deepEqual([c[3].cmd, c[3].space, c[3].name, c[3].mod], ['tab.new', 'sp0', 'Review: PR 2', 'chat']);
 });
 
 test('a ticket without a workstream goes to the shared "Plate" space', async () => {
   startReview(PR3);
-  for (let n = 0; n < 50 && !runs[PR3].herdr; n++) await sleep(100);
+  for (let n = 0; n < 300 && !runs[PR3].herdr; n++) await sleep(100);
   assert.equal(runs[PR3].herdr.space, 'Plate');
 });
 
@@ -81,10 +93,38 @@ test('Herdr unreachable: the headless run starts instead', async () => {
 test('names match case-insensitively; reuseFolder picks the space already open on that folder', async () => {
   process.env.HERDR_APP_BIN = fake;
   fs.writeFileSync(spaces, JSON.stringify([{ id: 'a', name: 'plate', folder: '/x/Plate/', machine: null, tabs: [] }, { id: 'b', name: 'Other', folder: '/y', machine: null, tabs: [] }]));
-  const { openInHerdr } = await import('../lib/herdr.mjs');
-  assert.equal((await openInHerdr({ workstream: null, folder: '/x/plate', tab: 't', argv: ['x'], reuseFolder: '/x/plate' })).space, 'plate');
-  assert.equal((await openInHerdr({ workstream: 'OTHER', folder: '/y', tab: 't', argv: ['x'] })).space, 'Other');
-  assert.equal((await openInHerdr({ workstream: 'Fresh', folder: '/z', tab: 't', argv: ['x'] })).space, 'Fresh'); // nothing to reuse: made
+  const { openChatInHerdr } = await import('../lib/herdr.mjs');
+  assert.equal((await openChatInHerdr({ workstream: null, folder: '/x/plate', tab: 't', provider: 'claude', reuseFolder: '/x/plate' })).space, 'plate');
+  assert.equal((await openChatInHerdr({ workstream: 'OTHER', folder: '/y', tab: 't', provider: 'devin' })).space, 'Other');
+  assert.equal((await openChatInHerdr({ workstream: 'Fresh', folder: '/z', tab: 't', provider: 'claude' })).space, 'Fresh'); // nothing to reuse: made
+  await assert.rejects(openChatInHerdr({ workstream: 'X', folder: '/z', tab: 't', provider: 'shell' }), /no chat provider/);
+});
+
+test('a session started from Plate: goal as the tab name and props, folder, agent, optional first message', async () => {
+  const { createSessionInHerdr } = await import('../lib/herdr.mjs');
+  const goal = 'Revisar o PR do carrinho com muita calma e atenção';
+  await assert.rejects(createSessionInHerdr({ goal: ' ', cwd: work, agent: 'claude' }), /goal is required/);
+  await assert.rejects(createSessionInHerdr({ goal, cwd: work, agent: 'shell' }), /agent must be one of/);
+  await assert.rejects(createSessionInHerdr({ goal, cwd: 'relative/dir', agent: 'claude' }), /absolute folder/);
+  fs.writeFileSync(calls, '');
+  const r = await createSessionInHerdr({ goal, cwd: work, agent: 'claude', prompt: 'oi', workstream: 'Fresh' });
+  assert.deepEqual(r, { opened: true, space: 'Fresh', tab: 'Revisar o PR do carrinho com muita calm…', chat: r.chat });
+  const tab = logged().find((x) => x.cmd === 'tab.new');
+  assert.ok(tab.space); // the existing space named Fresh
+  assert.equal(tab.name, r.tab);
+  assert.deepEqual(tab.props, { chat: r.chat, provider: 'claude', cwd: work, goal });
+  await waitFor(() => hcCalls().some((x) => x[0] === 'send' && x[2] === 'oi'));
+  assert.ok(hcCalls().some((x) => x[0] === 'send' && x[1] === 't2' && x[2] === 'oi'));
+});
+
+test('a session card click resumes a claude or devin session as a chat; other tools are left to their own link', async () => {
+  const { openSession } = await import('../lib/herdr.mjs');
+  fs.writeFileSync(calls, '');
+  assert.equal(await openSession({ key: 'x', tool: 'claude-cowork', cwd: work, title: 'T' }), null);
+  const r = await openSession({ key: 'claude-abc-123', tool: 'claude', cwd: work, title: 'Some session', workstream: 'Fresh' });
+  assert.equal(r.how, 'opened');
+  const tab = logged().find((x) => x.cmd === 'tab.new');
+  assert.deepEqual([tab.name, tab.mod, tab.props.provider, tab.props.session, tab.props.cwd], ['Some session', 'chat', 'claude', 'abc-123', work]);
 });
 
 test('herdr_dir: the tab starts there and the session is matched by that folder', async () => {
@@ -95,7 +135,7 @@ test('herdr_dir: the tab starts there and the session is matched by that folder'
   const PR5 = 'https://github.com/o/r/pull/5';
   fs.appendFileSync(path.join(dir, 'items.jsonl'), JSON.stringify({ id: 'gh:5', source: 'github', kind: 'pr', url: PR5, title: 'PR 5', state: 'open', workstream: null }) + '\n');
   startReview(PR5);
-  for (let n = 0; n < 50 && !runs[PR5].herdr; n++) await sleep(100);
+  for (let n = 0; n < 300 && !runs[PR5].herdr; n++) await sleep(100);
   assert.equal(logged()[0].folder, other);
   const now = Math.floor(Date.now() / 1000);
   sdb.prepare('INSERT INTO sessions VALUES (?,?,?,?,?,?,?,0,?)').run('s5', 'Greeting', other, 'local', 'm', now, now, 'n5');

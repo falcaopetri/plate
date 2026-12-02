@@ -8,7 +8,7 @@ import { withLock, collectNow, startSchedule, status, busy, enabledJobs } from '
 import { lookupByEmail } from './lib/directory.mjs';
 import { transcript } from './lib/devintranscript.mjs';
 import { startReview, startReviewMany, startClose, startSetup, runs, devinBin } from './lib/devinrun.mjs';
-import { herdrOn, openSession } from './lib/herdr.mjs';
+import { herdrOn, openSession, createSessionInHerdr } from './lib/herdr.mjs';
 import { log, tail } from './lib/log.mjs';
 import { ping as pagePing, bye as pageBye, startAutoquit } from './lib/autoquit.mjs';
 import { check as lanCheck, whyDenied, isLocal, lanToken, lanUrls, COOKIE } from './lib/lan.mjs';
@@ -139,12 +139,15 @@ async function handle(req, res, url) {
     if (url.pathname === '/api/session/open' && req.method === 'POST') {
       const b = JSON.parse(await readBody(req)), it = readItems().find((x) => x.id === `session:${b.id}`);
       if (!herdrOn() || !it) return json(res, 200, { opened: false });
-      const resume = it.tool === 'claude' ? ['claude', '--resume', String(b.id).replace(/^claude-/, '')] : it.tool === 'devin' && it.url ? [devinBin(), '--resume', String(b.id)] : null;
+      // herdr-chat resumes a claude or devin session (a Devin one needs its CLI link, `url`); any other tool keeps its own link
+      const tool = it.tool === 'claude' || (it.tool === 'devin' && it.url) ? it.tool : null;
       try {
-        const r = await openSession({ key: b.id, cwd: it.devinFolder || it.cwd || undefined, title: it.alias || it.title, argv: resume, workstream: it.workstream ? readWorkstreams().find((w) => w.slug === it.workstream)?.name : null });
+        const r = await openSession({ key: b.id, tool, cwd: it.devinFolder || it.cwd || undefined, title: it.alias || it.title, workstream: it.workstream ? readWorkstreams().find((w) => w.slug === it.workstream)?.name : null });
         return json(res, 200, r ? { opened: true, ...r } : { opened: false });
       } catch (e) { log.warn(`session open in Herdr: ${e.message}`); return json(res, 200, { opened: false, error: e.message }); }
     }
+    // Plate starts a session in Herdr with its goal, folder, agent and optional first message (README "Herdr: what Plate sends")
+    if (url.pathname === '/api/herdr/session' && req.method === 'POST') return json(res, 200, await createSessionInHerdr(JSON.parse(await readBody(req))));
     if (url.pathname === '/api/devin/review' && req.method === 'POST') { const b = JSON.parse(await readBody(req)); return json(res, 200, startReview(b.url, b.model)); }
     if (url.pathname === '/api/devin/review-many' && req.method === 'POST') { const b = JSON.parse(await readBody(req)); return json(res, 200, startReviewMany(b.urls, b.model)); }
     if (url.pathname === '/api/devin/close' && req.method === 'POST') { const b = JSON.parse(await readBody(req)); return json(res, 200, startClose(b.url, b.model)); }
