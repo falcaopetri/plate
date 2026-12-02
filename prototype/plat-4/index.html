@@ -35,7 +35,6 @@
   .card { background:var(--surface-2); border:1px solid var(--line); border-left:3px solid var(--line-2); border-radius:10px; padding:9px 11px; margin:0 0 8px; cursor:grab; }
   .card.ts { border-left-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent-line); }
   .card .t { font-weight:550; margin-bottom:5px; }
-  .wsc { font-weight:600; }
   .card .m { display:flex; flex-wrap:wrap; gap:5px; align-items:center; }
   .card .why { font-size:12px; color:var(--text-3); margin-top:5px; }
   .board { display:grid; grid-template-columns: repeat(5, minmax(190px, 1fr)); gap:12px; align-items:start; }
@@ -134,7 +133,7 @@
 
 <!-- ============ P1 ============ -->
 <section class="view" id="p1">
-  <p class="note"><b>Prioridade A.</b> Faixas de tempo no topo. <b>Time-sensitive (⏱)</b> = vence em até 7 dias (ou já venceu) ou tem sinal externo (alguém esperando você, review pedido, atividade nova). Cada cartão diz <i>por que</i> está ali. Adiado (snooze), lembrete futuro e dispensado continuam valendo: somem até a data, como hoje.</p>
+  <p class="note"><b>Prioridade A.</b> Faixas de tempo no topo. <b>Time-sensitive (⏱)</b> = vence em até 7 dias (ou já venceu) ou tem sinal externo (alguém esperando você, review pedido, atividade nova). Cada cartão diz <i>por que</i> está ali. Adiado (snooze) e lembrete futuro não pedem atenção até a data; dispensado, até ser restaurado ou movido.</p>
   <div class="timeline" id="tl1"></div>
 </section>
 
@@ -235,13 +234,13 @@ function drawBoard2() {
   const fz = ITEMS.filter((i) => i.col === 'doing').length;
   const cols = COLS;
   const head = `<div></div>` + cols.map(([k, l]) => `<div class="col" style="min-height:0;padding:8px"><h2>${l}<span class="cnt">${k === 'doing' ? `${fz}/${WIP}` : ''}</span></h2></div>`).join('');
-  const lanes = AREAS.filter((a) => a.kind !== 'arch').map((a) => {
+  const lanes = AREAS.map((a) => {  // every area keeps its lane, even one marked Arquivo: its cards in focus still count
     const row = cols.map(([k]) => {
       const list = ITEMS.filter((i) => i.area === a.id && i.col === k);
       return `<div class="col" data-col="${k}" data-area="${a.id}" style="min-height:90px;padding:8px">${list.map((i) => card(i, { area: false })).join('')}</div>`;
     }).join('');
     const inFocus = ITEMS.filter((i) => i.area === a.id && i.col === 'doing').length;
-    return `<div style="padding:8px 6px"><span class="chip ${a.kind === 'res' ? 'res' : 'area'}">${esc(a.name)}</span><div class="wip-note">${inFocus ? `${inFocus} em foco` : ''}</div></div>${row}`;
+    return `<div style="padding:8px 6px"><span class="chip ${a.kind === 'res' ? 'res' : a.kind === 'arch' ? 'arch' : 'area'}">${esc(a.name)}${a.kind === 'arch' ? ' · arquivo' : ''}</span><div class="wip-note">${inFocus ? `${inFocus} em foco` : ''}</div></div>${row}`;
   }).join('');
   board2.innerHTML = head + lanes;
 }
@@ -256,6 +255,7 @@ board2.addEventListener('drop', (e) => {
   const it = ITEMS.find((x) => x.id === e.dataTransfer.getData('text/plain')); if (!it) return;
   const to = col.dataset.col;
   if (to === 'doing' && it.col !== 'doing' && ITEMS.filter((x) => x.col === 'doing').length >= WIP) return toast(`Fazendo cheio (${WIP}/${WIP}): termine ou solte uma antes`);
+  if (it.ws && col.dataset.area !== it.area) return toast('Workstream muda de área pela árvore (faixa Categorias), não pelo kanban');
   it.col = to; it.area = col.dataset.area;
   // a project from another area stays behind: its chip would lie about where the card sits
   if (it.proj && !PROJS.some((p) => p.id === it.proj && p.parent === it.area)) it.proj = null;
@@ -268,7 +268,7 @@ function drawTree1() {
   const openIn = (a) => ITEMS.filter((x) => x.area === a && !x.ws && x.col !== 'done').length;
   let out = `<div class="row"><span class="chip">RAIZ</span><b>On my plate</b><span class="chip" style="margin-left:auto">workstream raiz</span></div>`;
   for (const a of AREAS) {
-    const cat = a.kind === 'area' ? '<span class="chip area">ÁREA</span>' : a.kind === 'res' ? '<span class="chip res">RECURSO</span>' : '<span class="chip arch">ARQUIVO</span>';
+    const cat = { area: '<span class="chip area">ÁREA</span>', res: '<span class="chip res">RECURSO</span>', arch: '<span class="chip arch">ARQUIVO</span>', proj: '<span class="chip proj">PROJETO</span>' }[a.kind] || '<span class="chip">A CLASSIFICAR</span>';
     out += row('ind1', cat, a.name, `<span class="leaf">${openIn(a.id)} aberto(s)</span>`);
     for (const p of PROJS.filter((x) => x.parent === a.id)) {
       // the rule: a project has a target date; without one it is not decided yet
