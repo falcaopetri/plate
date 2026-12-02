@@ -12,6 +12,7 @@ if ! up; then
   if [ -z "${TODOIST_API_TOKEN:-}" ] && [ -x /bin/zsh ]; then
     tok=$(/bin/zsh -lic 'printf "__PLATE_TOKEN__%s__PLATE_END__" "$TODOIST_API_TOKEN"' 2>/dev/null </dev/null | sed -n 's/^.*__PLATE_TOKEN__\(.*\)__PLATE_END__.*$/\1/p' | tail -n 1)
   fi
+  if [ -z "${TODOIST_API_TOKEN:-}$tok" ]; then echo "$(date '+%H:%M:%S') TODOIST_API_TOKEN not found in the login shell: Todoist sync and ✓ are off" >> "$HOME/Library/Logs/plate-app.log"; fi
   PORT="$PORT" PLATE_AUTOQUIT=1 TODOIST_API_TOKEN="${TODOIST_API_TOKEN:-$tok}" nohup sh scripts/start.sh >> "$HOME/Library/Logs/plate-app.log" 2>&1 < /dev/null &
   unset tok
   n=0; until up || [ $n -ge 40 ]; do sleep 0.25; n=$((n + 1)); done

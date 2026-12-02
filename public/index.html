@@ -1110,7 +1110,7 @@ document.addEventListener('click', async (e) => {
   const dcol = e.target.closest('[data-dcol]'); if (dcol) { const r = dcol.dataset.dcol; fcol.has(r) ? fcol.delete(r) : fcol.add(r); render(); return; }
   const dop = e.target.closest('[data-dopen]'); if (dop) { e.preventDefault(); openDoing(S.doing[Number(dop.dataset.dopen)]); return; }
   const tdd = e.target.closest('[data-tddone]');
-  if (tdd) { e.stopPropagation(); if (await post('/api/todoist/done', { id: tdd.dataset.tddone, done: tdd.dataset.to === '1' })) load(); return; }
+  if (tdd) { e.stopPropagation(); if (tdd.disabled) return; tdd.disabled = true; /* a double click must not close a recurring task twice */ if (await post('/api/todoist/done', { id: tdd.dataset.tddone, done: tdd.dataset.to === '1' })) load(); else tdd.disabled = false; return; }
   const tnd = e.target.closest('[data-tndone]');
   if (tnd) { e.stopPropagation(); if (await post('/api/tasks/done', { id: tnd.dataset.tndone, done: tnd.dataset.to === '1' })) load(); return; }
   const psel = e.target.closest('[data-prsel]');
