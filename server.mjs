@@ -147,7 +147,11 @@ async function handle(req, res, url) {
       } catch (e) { log.warn(`session open in Herdr: ${e.message}`); return json(res, 200, { opened: false, error: e.message }); }
     }
     // Plate starts a session in Herdr with its goal, folder, agent and optional first message (README "Herdr: what Plate sends")
-    if (url.pathname === '/api/herdr/session' && req.method === 'POST') return json(res, 200, await createSessionInHerdr(JSON.parse(await readBody(req))));
+    // JSON only: a cross-site form or text/plain post can't send it, and a fetch with JSON is blocked by the missing CORS answer
+    if (url.pathname === '/api/herdr/session' && req.method === 'POST') {
+      if (!/^application\/json\b/i.test(req.headers['content-type'] || '')) return json(res, 415, { error: 'send the session as application/json' });
+      return json(res, 200, await createSessionInHerdr(JSON.parse(await readBody(req))));
+    }
     if (url.pathname === '/api/devin/review' && req.method === 'POST') { const b = JSON.parse(await readBody(req)); return json(res, 200, startReview(b.url, b.model)); }
     if (url.pathname === '/api/devin/review-many' && req.method === 'POST') { const b = JSON.parse(await readBody(req)); return json(res, 200, startReviewMany(b.urls, b.model)); }
     if (url.pathname === '/api/devin/close' && req.method === 'POST') { const b = JSON.parse(await readBody(req)); return json(res, 200, startClose(b.url, b.model)); }
