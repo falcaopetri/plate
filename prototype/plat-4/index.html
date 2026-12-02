@@ -82,6 +82,7 @@
     <button data-v="c2" aria-pressed="false">Categorias B · arrastar p/ faixa</button>
     <button data-v="p1" aria-pressed="false">Prioridade A · faixas de tempo</button>
     <button data-v="p2" aria-pressed="false">Prioridade B · ranking com motivo</button>
+    <button data-v="perg" aria-pressed="false">Perguntas</button>
   </nav>
   <span class="warn">dados fictícios · 2026-12-02 · sem persistência</span>
 </header>
@@ -89,13 +90,13 @@
 
 <!-- ============ K1 ============ -->
 <section class="view on" id="k1">
-  <p class="note"><b>Kanban A.</b> Colunas = fluxo. <b>Fazendo</b> é o Focus now: as vagas de <code>doing_limit</code> (padrão 4, de 1 a 9) e o mesmo bloqueio ("focus now is full"), agora visível como WIP. Uma workstream em foco também ocupa vaga, como no <code>setDoing</code>. Arraste um cartão; soltar em Fazendo cheio é recusado. <b>Proposta:</b> arrastar para Feito libera a vaga (hoje é o ✓ que faz isso).</p>
+  <p class="note"><b>Kanban A.</b> Colunas = fluxo. <b>Esperando</b> = bloqueado por outra pessoa ou sistema; o que pede <i>você</i> fica na coluna de origem, marcado com ⏱. <b>Fazendo</b> é o Focus now: as vagas de <code>doing_limit</code> (padrão 4, de 1 a 9) e o mesmo bloqueio ("focus now is full"), agora visível como WIP. Uma workstream em foco também ocupa vaga, como no <code>setDoing</code>. Arraste um cartão; soltar em Fazendo cheio é recusado. <b>Proposta:</b> arrastar para Feito libera a vaga (hoje é o ✓ que faz isso).</p>
   <div class="board" id="board1"></div>
 </section>
 
 <!-- ============ K2 ============ -->
 <section class="view" id="k2">
-  <p class="note"><b>Kanban B.</b> Raias = áreas de responsabilidade (PARA); colunas = fluxo. O limite de Fazendo vale para o quadro inteiro (4 vagas, como hoje), e cada raia mostra quanto dela está em foco.</p>
+  <p class="note"><b>Kanban B.</b> Raias = áreas de responsabilidade (PARA); colunas = fluxo. <b>Esperando</b> = bloqueado por outra pessoa ou sistema, como em A. O limite de Fazendo vale para o quadro inteiro (4 vagas, como hoje), e cada raia mostra quanto dela está em foco.</p>
   <div style="overflow-x:auto"><div class="board" id="board2" style="min-width:960px;grid-template-columns: 150px repeat(5, minmax(170px,1fr));"></div></div>
 </section>
 
@@ -133,7 +134,7 @@
 
 <!-- ============ P1 ============ -->
 <section class="view" id="p1">
-  <p class="note"><b>Prioridade A.</b> Faixas de tempo no topo. <b>Time-sensitive (⏱)</b> = vence em até 7 dias (ou já venceu) ou tem sinal externo (alguém esperando você, review pedido, atividade nova). Cada cartão diz <i>por que</i> está ali. Adiado (snooze) e lembrete futuro não pedem atenção até a data; dispensado, até ser restaurado ou movido.</p>
+  <p class="note"><b>Prioridade A.</b> Faixas de tempo no topo. <b>Time-sensitive (⏱)</b> = vence em até 7 dias (ou já venceu) ou tem sinal externo (alguém esperando você, review pedido, atividade nova). Cada cartão diz <i>por que</i> está ali. Adiado (snooze) silencia até a data e dispensado some até ser restaurado; um lembrete futuro não silencia nada.</p>
   <div class="timeline" id="tl1"></div>
 </section>
 
@@ -143,6 +144,18 @@
   <label class="tg"><input type="checkbox" id="tsOnly"> só time-sensitive</label>
   <table class="rank" id="rank2"></table>
   <p class="formula">escore = prazo (atrasado 100 · hoje 80 · ≤3d 50 · ≤7d 25) + esperando você 30 + review pedido 20 + atividade nova 15 + em Fazendo 15</p>
+</section>
+
+<!-- ============ PERGUNTAS ============ -->
+<section class="view" id="perg">
+  <p class="note"><b>Perguntas para você.</b> Responda com a letra de cada desenho, ou diga o que misturar.</p>
+  <ol class="note" style="max-width:880px">
+    <li><b>Kanban:</b> A (colunas por fluxo) ou B (raias por área)? Ou uma coluna Fazendo global com as áreas só como cor?</li>
+    <li><b>Focus now:</b> arrastar para Feito deve liberar a vaga? Uma workstream em foco ocupa vaga, como hoje? O padrão de 4 vagas serve?</li>
+    <li><b>Área e projeto:</b> de onde vem a data de um projeto: um campo novo de prazo no workstream, ou as datas das tarefas dele? Sem data, ele fica “a classificar”?</li>
+    <li><b>Categorias:</b> A (derivada da posição, quase sem campo novo) ou B (você arrasta para a faixa e o Plate grava <code>kind:</code>)? “Arquivo” é o mesmo que o archive de hoje, ou uma faixa à parte?</li>
+    <li><b>Time-sensitive:</b> vence em até 7 dias, mais sinais externos (alguém esperando você, review pedido, atividade nova), está certo? E prioridade em faixas de tempo (A) ou ranking com escore (B)?</li>
+  </ol>
 </section>
 
 </main>
@@ -171,7 +184,7 @@ const ITEMS = [
   { id: 'i1', t: 'Pagar boleto do condomínio', src: 'todoist', area: 'financas', col: 'doing', due: '2026-12-01', why: 'vencido ontem' },
   { id: 'i2', t: 'Revisar PR do módulo de cobrança', src: 'pr', area: 'carreira', col: 'doing', due: null, why: 'review pedido', review: true },
   { id: 'i3', t: 'Ligar pro encanador', src: 'todoist', area: 'casa', col: 'next', due: '2026-12-02', why: 'vence hoje', proj: 'reforma' },
-  { id: 'i4', t: 'Responder Devin: escolher azulejo', src: 'sessão', area: 'casa', col: 'waiting', due: null, why: 'sessão esperando você', waiting: true, proj: 'reforma' },
+  { id: 'i4', t: 'Responder Devin: escolher azulejo', src: 'sessão', area: 'casa', col: 'next', due: null, why: 'sessão esperando você', waiting: true, proj: 'reforma' },
   { id: 'i5', t: 'Levar exame de sangue (jejum)', src: 'todoist', area: 'saude', col: 'next', due: '2026-12-05', why: 'em 3 dias', proj: 'exame' },
   { id: 'i6', t: 'Enviar comprovantes para o contador', src: 'todoist', area: 'financas', col: 'next', due: '2026-12-15', why: 'em 13 dias', proj: 'imposto' },
   { id: 'i7', t: 'Orçar pia e torneira', src: 'nota', area: 'casa', col: 'next', due: null, why: '', proj: 'reforma' },
@@ -180,6 +193,7 @@ const ITEMS = [
   { id: 'i10', t: 'Renovar seguro do carro', src: 'todoist', area: 'financas', col: 'next', due: null, why: '' },
   { id: 'i11', t: 'Fotos da viagem de 2024', src: 'nota', area: 'antigo', col: 'done', due: null, why: '' },
   { id: 'i12', t: 'Montar plano de estudo de inglês', src: 'nota', area: 'carreira', col: 'next', due: null, why: '' },
+  { id: 'i14', t: 'Aguardar resposta do contador sobre comprovantes', src: 'nota', area: 'financas', col: 'waiting', due: null, why: 'aguarda outra pessoa', proj: 'imposto' },
   { id: 'i13', t: 'Agendar revisão anual do dentista', src: 'todoist', area: 'saude', col: 'done', due: null, why: '' },
 ];
 const WIP = 4;
@@ -196,10 +210,10 @@ const scoreOf = (i) => { let s = 0; if (i.due) { const n = dayDiff(i.due); s += 
 const toast = (msg) => { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2600); };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const dueChip = (d) => { if (!d) return ''; const n = dayDiff(d); return `<span class="chip ${n < 0 ? 'late' : n === 0 ? 'today' : ''}">${n < 0 ? `${-n}d atrasado` : n === 0 ? 'hoje' : `em ${n}d`}</span>`; };
-const card = (i, opts = {}) => `<div class="card ${isTs(i) ? 'ts' : ''}" draggable="true" data-id="${i.id}">
-  <div class="t">${isTs(i) ? '⏱ ' : ''}${esc(i.t)}</div>
+const card = (i, opts = {}) => `<div class="card ${isTs(i) && i.col !== 'done' ? 'ts' : ''}" draggable="true" data-id="${i.id}">
+  <div class="t">${isTs(i) && i.col !== 'done' ? '⏱ ' : ''}${esc(i.t)}</div>
   <div class="m"><span class="chip">${SRC[i.src] || i.src}</span>${opts.area !== false ? `<span class="chip area">${esc(areaName(i.area))}</span>` : ''}${i.proj ? `<span class="chip proj">${esc(projName(i.proj))}</span>` : ''}${dueChip(i.due)}</div>
-  ${i.why && opts.why !== false ? `<div class="why">${esc(i.why)}</div>` : ''}</div>`;
+  ${i.why && opts.why !== false && i.col !== 'done' ? `<div class="why">${esc(i.why)}</div>` : ''}</div>`;
 
 // ---------- Kanban A: columns by flow, Fazendo = Focus now with WIP ----------
 const board1 = document.getElementById('board1');
@@ -255,7 +269,7 @@ board2.addEventListener('drop', (e) => {
   const it = ITEMS.find((x) => x.id === e.dataTransfer.getData('text/plain')); if (!it) return;
   const to = col.dataset.col;
   if (to === 'doing' && it.col !== 'doing' && ITEMS.filter((x) => x.col === 'doing').length >= WIP) return toast(`Fazendo cheio (${WIP}/${WIP}): termine ou solte uma antes`);
-  if (it.ws && col.dataset.area !== it.area) return toast('Workstream muda de área pela árvore (faixa Categorias), não pelo kanban');
+  if (it.ws && col.dataset.area !== it.area) return toast('Workstream muda de área reorganizando a árvore no mapa, não pelo kanban nem pelas faixas');
   it.col = to; it.area = col.dataset.area;
   // a project from another area stays behind: its chip would lie about where the card sits
   if (it.proj && !PROJS.some((p) => p.id === it.proj && p.parent === it.area)) it.proj = null;
@@ -306,7 +320,7 @@ document.addEventListener('drop', (e) => {
 function drawTimeline() {
   const open = ITEMS.filter((i) => i.col !== 'done' && !i.ws);
   const band = (i) => { const n = i.due ? dayDiff(i.due) : null; if (n !== null && n < 0) return 0; if (n === 0) return 1; if (n !== null && n <= 7) return 2; if (isTs(i)) return 3; return 4; };
-  const names = ['Atrasado', 'Hoje', 'Até 7 dias', 'Sinal externo, sem prazo', 'Sem pressa'];
+  const names = ['Atrasado', 'Hoje', 'Até 7 dias', 'Sinal externo, sem prazo próximo', 'Sem pressa'];
   const groups = names.map(() => []);
   open.forEach((i) => groups[band(i)].push(i));
   groups.forEach((g) => g.sort((a, b) => scoreOf(b) - scoreOf(a)));
