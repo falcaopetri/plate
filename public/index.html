@@ -1202,20 +1202,32 @@ function palResults(q) {
   const terms = fold(q).split(/\s+/).filter(Boolean);
   const row = (o, title, path) => ({ ...o, hay: fold(o.extra ? `${path} ${title} ${o.extra}` : `${path} ${title}`), hayC: compact(`${path} ${title} ${o.extra || ''}`), tc: compact(`${title} ${path}`), tf: fold(title) });
   const rows = [
-    ...MENU.filter(([k]) => k !== 'search' && terms.length).map(([k, t]) => row({ k: 'cmd', t, g: 'Commands', cmd: k, bias: -2 }, t, k)),
-    ...S.workstreams.map((w) => { const par = wsOf(w.parent); return row({ k: 'ws', t: w.name, g: par ? wsPath(par) : 'Top level', slug: w.slug, bias: -1 }, w.name, wsPath(w)); }),
-    ...S.items.map((i) => row({ k: i.kind || i.source, t: nameOf(i), g: i.workstream ? wsPath(wsOf(i.workstream) || {}) || 'Inbox' : 'Inbox', item: i, extra: `${i.label || ''} ${i.url || ''}`, bias: i.state === 'done' ? 0.5 : 0 }, nameOf(i), '')),
+    ...MENU.filter(([k]) => k !== 'search').map(([k, t]) => row({ k: 'cmd', t, g: 'Commands', cmd: k, bias: -2, key: `cmd:${k}` }, t, k)),
+    ...S.workstreams.map((w) => { const par = wsOf(w.parent); return row({ k: 'ws', t: w.name, g: par ? wsPath(par) : 'Top level', slug: w.slug, bias: -1, key: `ws:${w.slug}` }, w.name, wsPath(w)); }),
+    ...S.items.map((i) => row({ k: i.kind || i.source, t: nameOf(i), g: i.workstream ? wsPath(wsOf(i.workstream) || {}) || 'Inbox' : 'Inbox', item: i, extra: `${i.label || ''} ${i.url || ''}`, bias: i.state === 'done' ? 0.5 : 0, key: `item:${i.id}` }, nameOf(i), '')),
   ];
+  // what was picked lately (⌘K, pickPal): with no query they lead, under "Recent"; with a query they win ties
+  const recent = palRecent(), byKey = new Map(rows.map((r) => [r.key, r]));
+  const recentRows = terms.length ? [] : recent.map((k) => byKey.get(k)).filter(Boolean).slice(0, PAL_RECENT_SHOWN);
+  const recSet = new Set(recentRows.map((r) => r.key));
   const hits = [];
   for (const r of rows) {
-    let c = r.bias; // lower is better
+    if (r.cmd && !terms.length) continue; // commands only come up by name, or under Recent
+    let c = r.bias - (terms.length && recent.includes(r.key) ? 0.5 : 0); // lower is better
     for (const t of terms) { const x = palCost(t, r); if (x == null) { c = null; break; } c += x - (r.tf.startsWith(t) ? 0.5 : 0); }
     if (c != null) hits.push({ r, c });
   }
   hits.sort((a, b) => a.c - b.c); // stable: ties keep commands, workstreams, items order
-  const top = hits.slice(0, terms.length ? 24 : 12).map((h) => h.r);
+  const top = hits.filter((h) => !recSet.has(h.r.key)).slice(0, terms.length ? 24 : 12).map((h) => h.r);
   const order = [...new Set(top.map((r) => r.g))]; // groups by their best hit
-  return order.flatMap((g) => top.filter((r) => r.g === g));
+  return [...recentRows.map((r) => ({ ...r, g: 'Recent' })), ...order.flatMap((g) => top.filter((r) => r.g === g))];
+}
+// ⌘K picks, most recent first (per browser, keys as in palResults: ws:<slug>, item:<id>, cmd:<menu key>)
+const PAL_RECENT_SHOWN = 5, PAL_RECENT_KEEP = 12;
+const palRecent = () => { const v = store.get('plate.palRecent', []); return Array.isArray(v) ? v.filter((k) => typeof k === 'string') : []; };
+function rememberPal(r) {
+  const key = r.cmd ? `cmd:${r.cmd}` : r.k === 'ws' ? `ws:${r.slug}` : r.item ? `item:${r.item.id}` : null;
+  if (key) store.set('plate.palRecent', [key, ...palRecent().filter((k) => k !== key)].slice(0, PAL_RECENT_KEEP));
 }
 // show a workstream's node on the map (selected, centred, pulsing) without opening it
 let foundWs = null, foundShown = null, foundT = null;
@@ -1228,7 +1240,7 @@ function locateWs(slug) {
   window.scrollTo(0, 0); render();
 }
 function pickPal(r, open = false) {
-  closePal();
+  closePal(); rememberPal(r);
   if (r.cmd) return runMenu(r.cmd);
   view = 'ws';
   const slug = r.k === 'ws' ? r.slug : r.item?.workstream;
