@@ -1329,10 +1329,18 @@ const ext = (u) => { if (S.todoistLink !== 'web') { const m = String(u || '').ma
 const openExt = (u) => { u = ext(u); if (/^https?:/i.test(u)) window.open(u, '_blank', 'noopener'); else location.href = u; };
 const tgt = (u) => (/^https?:/i.test(ext(u || '')) ? ' target="_blank" rel="noopener"' : '');
 const SAFE_URL = /^(https?|msteams|devin|obsidian|todoist):\/\//i; // only link-out schemes become hrefs (devin:// opens the session in Devin Desktop)
+// The Devin session id of a devin:// link: the acp form carries it as ?sessionId=, the shell form (Desktop 3.11+, devin_link: shell)
+// as a base64url path of /sessions/acp%2Fdevin-cli%2F<id>.
+function devinSessionId(href) {
+  const u = new URL(href.replace(/^devin:/, 'https:'));
+  const q = u.searchParams.get('sessionId'); if (q) return q;
+  const b = (u.pathname.split('/').pop() || '').replace(/-/g, '+').replace(/_/g, '/');
+  try { const m = decodeURIComponent(atob(b + '='.repeat((4 - b.length % 4) % 4))).match(/devin-cli\/([^/?#\s]+)/); return m ? m[1] : null; } catch { return null; }
+}
 // herdr: on -> a click on a Devin session link focuses (or opens) its tab in Herdr instead of devin:// (Devin Desktop); any failure = the normal link
 document.addEventListener('click', async (e) => {
   const a = e.target.closest?.('a[href^="devin://"]'); if (!a || !S.herdr || e.metaKey || e.ctrlKey || e.shiftKey) return;
-  const id = new URL(a.getAttribute('href').replace(/^devin:/, 'https:')).searchParams.get('sessionId'); if (!id) return;
+  const id = devinSessionId(a.getAttribute('href')); if (!id) return;
   e.preventDefault(); e.stopPropagation();
   let r = null; try { r = await post('/api/session/open', { id }); } catch {}
   if (r?.opened) return void toast(`${r.how === 'focused' ? 'Focused' : 'Opened'} in Herdr: ${r.space} › ${r.tab}`);
