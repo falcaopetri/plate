@@ -763,7 +763,15 @@ const actBits = (i) => i.activity ? (newAct(i)
   : `<span class="chip dim" title="${esc(i.activity.text)}">💬 @${esc(i.activity.by)} ${esc(ago(i.activity.at))}</span>`) : '';
 const whyBits = (i) => (i.mineWhy || []).filter((w) => w !== 'author' || i.source !== 'mine').map((w) => `<span class="chip dim" title="Why it is on the plate">${WHY[w] || esc(w)}</span>`).join('');
 const meta = (i) => (i.reviewMe ? '<span class="chip need">review requested</span>' : '') + actBits(i) + whyBits(i) + metaOf(i);
-const metaOf = (i) => i.source === 'todoist' || i.source === 'tasknotes' ? `${dueTag(i)}${i.recurring ? `<span class="chip dim" title="Recurring">${REPEAT}</span>` : ''}${i.source === 'tasknotes' && !i.recurring ? `<button class="devrev" data-tndone="${esc(i.id)}" data-to="${i.state === 'done' ? 0 : 1}" title="${i.state === 'done' ? 'Reopen in the task note' : 'Mark done in the task note (status + completedDate)'}">${i.state === 'done' ? '↺ reopen' : '✓ done'}</button>` : ''}${i.source === 'todoist' ? `<button class="devrev" data-tddone="${esc(i.id)}" data-to="${i.state === 'done' ? 0 : 1}" title="${i.state === 'done' ? 'Reopen in Todoist' : i.recurring ? 'Close this occurrence in Todoist (it moves to the next date)' : 'Close in Todoist (needs TODOIST_API_TOKEN on the server)'}">${i.state === 'done' ? '↺ reopen' : '✓ done'}</button>` : ''}`
+// ✓ done / ↺ reopen for a task: a TaskNote (not when recurring: the plugin tracks those) or a Todoist task. The same button on every
+// card, Inbox row and Focus-now slot, so a task never loses it (e.g. when it turns overdue and moves to the Inbox panel).
+const doneBtn = (i, short = false) => {
+  const on = i.state === 'done', to = on ? 0 : 1, lbl = on ? (short ? '↺' : '↺ reopen') : (short ? '✓' : '✓ done');
+  if (i.source === 'tasknotes' && !i.recurring) return `<button class="devrev" data-tndone="${esc(i.id)}" data-to="${to}" title="${on ? 'Reopen in the task note' : 'Mark done in the task note (status + completedDate)'}">${lbl}</button>`;
+  if (i.source === 'todoist') return `<button class="devrev" data-tddone="${esc(i.id)}" data-to="${to}" title="${on ? 'Reopen in Todoist' : i.recurring ? 'Close this occurrence in Todoist (it moves to the next date)' : 'Close in Todoist (needs TODOIST_API_TOKEN on the server)'}">${lbl}</button>`;
+  return '';
+};
+const metaOf = (i) => i.source === 'todoist' || i.source === 'tasknotes' ? `${dueTag(i)}${i.recurring ? `<span class="chip dim" title="Recurring">${REPEAT}</span>` : ''}${doneBtn(i)}`
   : [i.source === 'session' ? `<span class="state st-${esc(i.state)}">${esc(i.state)}</span>` : '', i.source === 'session' && i.turn === 'me' && i.state !== 'done' ? '<span class="chip need" title="Devin finished its turn: the next move is yours">your turn</span>' : '', i.source === 'session' ? chip(i.tool, 'dim') : '',
     i.cwd ? `<span class="chip dim" title="${esc(i.cwd)}">${esc(base(i.cwd))}</span>` : '',
     i.anchor && GH_TICKET.test(i.anchor) ? `<button class="chip" data-ctx="${esc(i.anchor)}" title="${esc(onPlate(i.anchor)?.title || i.anchor)}">↳ ${esc(i.anchor.replace(/^https:\/\/github\.com\//, '').replace('/pull/', '#'))}</button>` : '',
@@ -1041,8 +1049,7 @@ const ctxRow = (i) => {
   const k = i.source === 'tasknotes' || i.source === 'todoist' ? 'task' : i.tool === 'devin' ? 'session' : i.kind === 'issue' ? 'issue' : isPull(i) || i.kind === 'pr' ? 'PR' : i.source === 'link' ? 'link' : i.source;
   const t = SAFE_URL.test(i.url || '') ? `<a class="tx" href="${esc(ext(i.url))}"${tgt(i.url)}>${esc(nameOf(i))}</a>` : `<span class="tx">${esc(nameOf(i))}</span>`;
   const mark = i.needsYou ? (i.tool === 'devin' ? '<span class="chip need">your turn</span>' : '<span class="chip need">needs you</span>') : '';
-  const done = i.source === 'tasknotes' && !i.recurring ? `<button class="devrev" data-tndone="${esc(i.id)}" data-to="${i.state === 'done' ? 0 : 1}">${i.state === 'done' ? '↺' : '✓'}</button>` : '';
-  return `<div class="fr ${i.state === 'done' ? 'done' : ''}"><span class="chip dim">${esc(k)}</span>${t}${i.source === 'todoist' || i.source === 'tasknotes' ? dueTag(i) : ''}${mark}${done}</div>`;
+  return `<div class="fr ${i.state === 'done' ? 'done' : ''}"><span class="chip dim">${esc(k)}</span>${t}${i.source === 'todoist' || i.source === 'tasknotes' ? dueTag(i) : ''}${mark}${doneBtn(i, true)}</div>`;
 };
 function slotContext(p) {
   const live = (i) => i.state !== 'gone' && i.state !== 'done' && !i.dismissed;
@@ -2215,7 +2222,7 @@ function inboxPanel() {
     return `<div class="trow k-${esc(k)} ${ghState(i)} ${tsel.has(i.id) ? 'sel' : ''}" data-tid="${esc(i.id)}" data-pin="item:${esc(i.id)}" draggable="true">
       <input type="checkbox" ${tsel.has(i.id) ? 'checked' : ''} tabindex="-1"><span class="g">${GLYPH[k] || ''}</span>
       <span class="t"><a ${href}>${esc(nameOf(i))}</a></span>
-      <span class="m">${i.source === 'session' ? chip(ago(i.lastActivity), 'dim') : i.repo ? (GH_TICKET.test(i.url || '') ? `<button class="ctxbtn" data-ctx="${esc(i.url)}" title="Open in context">${esc(i.repo)}#${esc(i.number)} ⌖</button>` : chip(`${i.repo}#${i.number}`, 'dim')) : ''}${dueTag(i)}${targetTag(i)}${i.workstream ? `<span class="chip ws">▸ ${esc(wsOf(i.workstream)?.name || i.workstream)}</span>` : ''}${i.reviewMe ? '<span class="chip need">review</span>' : ''}${newAct(i) ? `<span class="chip need" title="${esc('@' + i.activity.by + ': ' + i.activity.text)}">💬 @${esc(i.activity.by)}</span>` : ''}<button class="dis" data-dismiss="${esc(i.id)}" title="${i.dismissed ? 'Restore to the Inbox' : 'Dismiss (d)'}">${i.dismissed ? '↺' : '✕'}</button></span></div>`;
+      <span class="m">${i.source === 'session' ? chip(ago(i.lastActivity), 'dim') : i.repo ? (GH_TICKET.test(i.url || '') ? `<button class="ctxbtn" data-ctx="${esc(i.url)}" title="Open in context">${esc(i.repo)}#${esc(i.number)} ⌖</button>` : chip(`${i.repo}#${i.number}`, 'dim')) : ''}${dueTag(i)}${targetTag(i)}${i.workstream ? `<span class="chip ws">▸ ${esc(wsOf(i.workstream)?.name || i.workstream)}</span>` : ''}${i.reviewMe ? '<span class="chip need">review</span>' : ''}${newAct(i) ? `<span class="chip need" title="${esc('@' + i.activity.by + ': ' + i.activity.text)}">💬 @${esc(i.activity.by)}</span>` : ''}${doneBtn(i)}<button class="dis" data-dismiss="${esc(i.id)}" title="${i.dismissed ? 'Restore to the Inbox' : 'Dismiss (d)'}">${i.dismissed ? '↺' : '✕'}</button></span></div>`;
   };
   return `<aside class="ipanel">
     <div class="tri-bar"><div class="page-h"><h2>Inbox</h2><p>${list.length} ${tq ? 'matching' : tscope === 'inbox' ? 'unclassified' : 'open'} · drag onto a workstream · click / shift-click to select · <kbd>/</kbd> search · <kbd>a</kbd> all · <kbd>m</kbd> move · <kbd>d</kbd> dismiss · <kbd>i</kbd> hide</p></div>
@@ -2292,7 +2299,7 @@ function wirePanel() {
   document.querySelectorAll('[data-tkind]').forEach((b) => (b.onclick = () => { tkind = b.dataset.tkind; renderPanel(); }));
   const rows = [...document.querySelectorAll('.trow')], ids = rows.map((r) => r.dataset.tid);
   rows.forEach((r) => (r.onclick = (e) => {
-    if (e.target.closest('a[href], [data-ctx], [data-dismiss]')) return; // the title opens the item, the ref its context
+    if (e.target.closest('a[href], [data-ctx], [data-dismiss], [data-tndone], [data-tddone]')) return; // the title opens the item, the ref its context, ✓ its done button
     e.preventDefault();
     const id = r.dataset.tid;
     if (e.shiftKey && tlast && ids.includes(tlast)) {
