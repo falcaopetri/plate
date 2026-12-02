@@ -1,6 +1,6 @@
 ---
 name: plate
-description: How to work on Plate ("What's on my plate", the work/life cockpit webapp in this repo, data in a separate data folder): feature requests, bugs, UI tweaks, screenshots of it, questions about how it works or how to set it up at work. Use whenever the user mentions Plate, "o hub", "o cockpit", the workstreams mindmap, the Inbox panel, or pastes a list of things they want in it.
+description: How to work on Plate ("What's on my plate", the work/life cockpit webapp in this repo, data in a separate data folder) - feature requests, bugs, UI tweaks, screenshots of it, questions about how it works or how to set it up at work. Use whenever the user mentions Plate, "o hub", "o cockpit", the workstreams mindmap, the Inbox panel, or pastes a list of things they want in it.
 ---
 
 # Plate

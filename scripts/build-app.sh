@@ -12,7 +12,7 @@ while [ $# -gt 0 ]; do
 done
 DEST="${DEST:-$HOME/Applications}"
 # the name ends up inside a do shell script string: letters, digits, spaces and . + - only
-case "$BROWSER" in *[!A-Za-z0-9\ .+-]*|"") echo "Browser name must be the app's name, e.g. Zen or Safari." >&2; exit 1 ;; esac
+if [ -z "$BROWSER" ] || printf '%s' "$BROWSER" | LC_ALL=C grep -q '[^A-Za-z0-9 .+-]'; then echo "Browser name must be the app's name, e.g. Zen or Safari." >&2; exit 1; fi
 [ -d "/Applications/$BROWSER.app" ] || [ -d "$HOME/Applications/$BROWSER.app" ] || echo "Warning: no $BROWSER.app in /Applications or ~/Applications; the app will fail to open it until it is installed." >&2
 NODE_DIR="$(dirname "$(command -v node)")"
 LOG="$HOME/Library/Logs/plate-app.log"
