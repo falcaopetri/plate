@@ -35,6 +35,7 @@
   .card { background:var(--surface-2); border:1px solid var(--line); border-left:3px solid var(--line-2); border-radius:10px; padding:9px 11px; margin:0 0 8px; cursor:grab; }
   .card.ts { border-left-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent-line); }
   .card .t { font-weight:550; margin-bottom:5px; }
+  .wsc { font-weight:600; }
   .card .m { display:flex; flex-wrap:wrap; gap:5px; align-items:center; }
   .card .why { font-size:12px; color:var(--text-3); margin-top:5px; }
   .board { display:grid; grid-template-columns: repeat(5, minmax(190px, 1fr)); gap:12px; align-items:start; }
@@ -89,27 +90,27 @@
 
 <!-- ============ K1 ============ -->
 <section class="view on" id="k1">
-  <p class="note"><b>Kanban A.</b> Colunas = fluxo. <b>Fazendo</b> é o Focus now: as mesmas 4 vagas de <code>doing_limit</code> e o mesmo bloqueio ("focus now is full"), agora visível como WIP. Arraste um cartão; soltar em Fazendo cheio é recusado.</p>
+  <p class="note"><b>Kanban A.</b> Colunas = fluxo. <b>Fazendo</b> é o Focus now: as vagas de <code>doing_limit</code> (padrão 4, de 1 a 9) e o mesmo bloqueio ("focus now is full"), agora visível como WIP. Uma workstream em foco também ocupa vaga, como no <code>setDoing</code>. Arraste um cartão; soltar em Fazendo cheio é recusado. <b>Proposta:</b> arrastar para Feito libera a vaga (hoje é o ✓ que faz isso).</p>
   <div class="board" id="board1"></div>
 </section>
 
 <!-- ============ K2 ============ -->
 <section class="view" id="k2">
   <p class="note"><b>Kanban B.</b> Raias = áreas de responsabilidade (PARA); colunas = fluxo. O limite de Fazendo vale para o quadro inteiro (4 vagas, como hoje), e cada raia mostra quanto dela está em foco.</p>
-  <div class="board" id="board2" style="grid-template-columns: 150px repeat(5, minmax(170px,1fr));"></div>
+  <div style="overflow-x:auto"><div class="board" id="board2" style="min-width:960px;grid-template-columns: 150px repeat(5, minmax(170px,1fr));"></div></div>
 </section>
 
 <!-- ============ C1 ============ -->
 <section class="view" id="c1">
-  <p class="note"><b>Categorias A.</b> Nenhum campo novo: a categoria sai da posição na árvore e do que o item contém. Área = filho direto de "On my plate"; projeto = tem data-alvo ou prazo; recurso/arquivo = marcados pelo próprio nó, o mínimo que ainda exige algum dado; tarefa = item.</p>
+  <p class="note"><b>Categorias A.</b> Quase nenhum campo novo. Área = filho direto de "On my plate". Projeto = tem <b>data-alvo</b>; sem data, fica <i>a classificar</i>. Workstream hoje não tem campo de prazo, então este desenho depende de decidir de onde vem a data (pergunta 3). O único dado extra que a posição não dá é a marca de <b>recurso/arquivo</b> (o PARA separa isso, a árvore não).</p>
   <div class="tree" id="tree1"></div>
   <div class="legend">
     <div><span class="chip area">ÁREA</span> responsabilidade contínua (saúde, finanças, casa). Anel grande no mapa, nunca "termina".</div>
-    <div><span class="chip proj">PROJETO</span> tem fim: data-alvo ou prazo. Pode ser filho de uma área.</div>
+    <div><span class="chip proj">PROJETO</span> tem data-alvo. Sem data: <span class="chip">A CLASSIFICAR</span>. Pode ser filho de uma área.</div>
     <div><span class="chip res">RECURSO</span> assunto de interesse, sem ação pendente (o "Resources" do PARA).</div>
     <div><span class="chip arch">ARQUIVO</span> encerrado; sai da vista por padrão (hoje: state done/archived).</div>
     <div><span class="chip">TAREFA</span> item (Todoist, TaskNotes, PR, sessão, nota). Nunca é workstream.</div>
-    <div><span class="chip ts">⏱ tempo</span> time-sensitive: marcador transversal, não uma categoria.</div>
+    <div><span class="chip ts">⏱ tempo</span> time-sensitive: marcador transversal (regra no desenho de prioridade), não uma categoria.</div>
   </div>
 </section>
 
@@ -121,11 +122,11 @@
       <div class="lane" data-kind="area"><h2>Área</h2><small>responsabilidade contínua</small></div>
       <div class="lane" data-kind="proj"><h2>Projeto</h2><small>tem fim</small></div>
       <div class="lane" data-kind="res"><h2>Recurso</h2><small>só referência</small></div>
-      <div class="lane" data-kind="arch"><h2>Arquivo</h2><small>encerrado</small></div>
+      <div class="lane" data-kind="arch"><h2>Arquivo</h2><small>encerrado (hoje: archive)</small></div>
       <div class="lane" data-kind=""><h2>Sem classificar</h2><small>como hoje</small></div>
     </div>
     <div>
-      <p class="note" style="margin:0 0 6px"><b>Árvore atual</b>, só para comparar (não muda):</p><div id="unassigned" class="tree"></div>
+      <p class="note" style="margin:0 0 6px"><b>Árvore atual</b>, só para comparar (os rótulos à esquerda mudam com as faixas):</p><div id="unassigned" class="tree"></div>
       <p class="note" style="margin-top:12px">Tarefas (itens) não entram nas faixas: continuam no kanban/Inbox. Um projeto pode ser filho de uma área; a faixa grava só a categoria, a árvore segue sendo a hierarquia.</p>
     </div>
   </div>
@@ -133,16 +134,16 @@
 
 <!-- ============ P1 ============ -->
 <section class="view" id="p1">
-  <p class="note"><b>Prioridade A.</b> Faixas de tempo no topo, por data que o item carrega. Time-sensitive = o que tem data que vence ou um motivo externo (alguém esperando, review pedido). Cada cartão diz <i>por que</i> está ali.</p>
+  <p class="note"><b>Prioridade A.</b> Faixas de tempo no topo. <b>Time-sensitive (⏱)</b> = vence em até 7 dias (ou já venceu) ou tem sinal externo (alguém esperando você, review pedido, atividade nova). Cada cartão diz <i>por que</i> está ali. Adiado (snooze), lembrete futuro e dispensado continuam valendo: somem até a data, como hoje.</p>
   <div class="timeline" id="tl1"></div>
 </section>
 
 <!-- ============ P2 ============ -->
 <section class="view" id="p2">
-  <p class="note"><b>Prioridade B.</b> Uma lista só, ordenada por um escore visível. Marcador ⏱ em tudo que tem prazo ou motivo externo; o filtro "só time-sensitive" esconde o resto. Sem a ordenação por tipo de hoje.</p>
+  <p class="note"><b>Prioridade B.</b> Uma lista só, ordenada por um escore visível. Mesma regra de ⏱ do desenho A; o filtro "só time-sensitive" esconde o resto. Sem a ordenação por tipo de hoje.</p>
   <label class="tg"><input type="checkbox" id="tsOnly"> só time-sensitive</label>
   <table class="rank" id="rank2"></table>
-  <p class="formula">escore = prazo (atrasado 100 · hoje 80 · ≤3d 50 · ≤7d 25) + alguém esperando 30 + review pedido 20 + em Fazendo 15 + ativo há &lt;1d 5</p>
+  <p class="formula">escore = prazo (atrasado 100 · hoje 80 · ≤3d 50 · ≤7d 25) + esperando você 30 + review pedido 20 + atividade nova 15 + em Fazendo 15</p>
 </section>
 
 </main>
@@ -167,31 +168,37 @@ const PROJS = [
 ];
 // items: col = flow column (inbox|next|doing|waiting|done); due/target/why are mock
 const ITEMS = [
-  { id: 'i1', t: 'Pagar boleto do condomínio', src: 'todoist', area: 'financas', col: 'doing', due: '2026-12-01', why: 'vencido ontem', ts: true, score: 100 },
-  { id: 'i2', t: 'Revisar PR do módulo de cobrança', src: 'pr', area: 'carreira', col: 'doing', due: null, why: 'review pedido', ts: true, score: 20 },
-  { id: 'i3', t: 'Ligar pro encanador', src: 'todoist', area: 'casa', col: 'doing', due: '2026-12-02', why: 'vence hoje', ts: true, score: 80, proj: 'reforma' },
-  { id: 'i4', t: 'Responder Devin: escolher azulejo', src: 'sessão', area: 'casa', col: 'waiting', due: null, why: 'sessão esperando você', ts: true, score: 30, proj: 'reforma' },
-  { id: 'i5', t: 'Levar exame de sangue (jejum)', src: 'todoist', area: 'saude', col: 'next', due: '2026-12-05', why: 'em 3 dias', ts: true, score: 50, proj: 'exame' },
-  { id: 'i6', t: 'Enviar comprovantes para o contador', src: 'todoist', area: 'financas', col: 'next', due: '2026-12-15', why: 'em 13 dias', ts: false, score: 0, proj: 'imposto' },
-  { id: 'i7', t: 'Orçar pia e torneira', src: 'nota', area: 'casa', col: 'next', due: null, why: '', ts: false, score: 0, proj: 'reforma' },
-  { id: 'i8', t: 'Ler capítulo 4 do livro de finanças', src: 'nota', area: 'livros', col: 'inbox', due: null, why: '', ts: false, score: 0 },
-  { id: 'i9', t: 'Comentário novo no ticket do cliente', src: 'ticket', area: 'carreira', col: 'inbox', due: null, why: 'atividade nova', ts: true, score: 15 },
-  { id: 'i10', t: 'Renovar seguro do carro', src: 'todoist', area: 'financas', col: 'next', due: null, why: '', ts: false, score: 0 },
-  { id: 'i11', t: 'Fotos da viagem de 2024', src: 'nota', area: 'antigo', col: 'done', due: null, why: '', ts: false, score: 0 },
-  { id: 'i12', t: 'Montar plano de estudo de inglês', src: 'nota', area: 'carreira', col: 'next', due: null, why: '', ts: false, score: 0 },
-  { id: 'i13', t: 'Agendar revisão anual do dentista', src: 'todoist', area: 'saude', col: 'done', due: null, why: '', ts: false, score: 0 },
+  { id: 'w1', t: 'Reforma da cozinha', src: 'workstream', ws: true, area: 'casa', col: 'doing', due: null, why: 'workstream em foco · ocupa 1 vaga' },
+  { id: 'i1', t: 'Pagar boleto do condomínio', src: 'todoist', area: 'financas', col: 'doing', due: '2026-12-01', why: 'vencido ontem' },
+  { id: 'i2', t: 'Revisar PR do módulo de cobrança', src: 'pr', area: 'carreira', col: 'doing', due: null, why: 'review pedido', review: true },
+  { id: 'i3', t: 'Ligar pro encanador', src: 'todoist', area: 'casa', col: 'next', due: '2026-12-02', why: 'vence hoje', proj: 'reforma' },
+  { id: 'i4', t: 'Responder Devin: escolher azulejo', src: 'sessão', area: 'casa', col: 'waiting', due: null, why: 'sessão esperando você', waiting: true, proj: 'reforma' },
+  { id: 'i5', t: 'Levar exame de sangue (jejum)', src: 'todoist', area: 'saude', col: 'next', due: '2026-12-05', why: 'em 3 dias', proj: 'exame' },
+  { id: 'i6', t: 'Enviar comprovantes para o contador', src: 'todoist', area: 'financas', col: 'next', due: '2026-12-15', why: 'em 13 dias', proj: 'imposto' },
+  { id: 'i7', t: 'Orçar pia e torneira', src: 'nota', area: 'casa', col: 'next', due: null, why: '', proj: 'reforma' },
+  { id: 'i8', t: 'Ler capítulo 4 do livro de finanças', src: 'nota', area: 'livros', col: 'inbox', due: null, why: '' },
+  { id: 'i9', t: 'Comentário novo no ticket do cliente', src: 'ticket', area: 'carreira', col: 'inbox', due: null, why: 'atividade nova', activity: true },
+  { id: 'i10', t: 'Renovar seguro do carro', src: 'todoist', area: 'financas', col: 'next', due: null, why: '' },
+  { id: 'i11', t: 'Fotos da viagem de 2024', src: 'nota', area: 'antigo', col: 'done', due: null, why: '' },
+  { id: 'i12', t: 'Montar plano de estudo de inglês', src: 'nota', area: 'carreira', col: 'next', due: null, why: '' },
+  { id: 'i13', t: 'Agendar revisão anual do dentista', src: 'todoist', area: 'saude', col: 'done', due: null, why: '' },
 ];
 const WIP = 4;
 const COLS = [['inbox', 'Inbox'], ['next', 'Próximo'], ['doing', 'Fazendo'], ['waiting', 'Esperando'], ['done', 'Feito']];
 const areaName = (id) => (AREAS.find((a) => a.id === id) || PROJS.find((p) => p.id === id) || { name: id }).name;
 const projName = (id) => (PROJS.find((p) => p.id === id) || { name: '' }).name;
 const dayDiff = (d) => Math.round((Date.parse(d) - Date.parse(TODAY)) / 864e5);
-const SRC = { todoist: 'Todoist', pr: 'PR', sessão: 'Sessão', nota: 'Nota', ticket: 'Ticket' };
+const SRC = { todoist: 'Todoist', pr: 'PR', sessão: 'Sessão', nota: 'Nota', ticket: 'Ticket', workstream: 'Workstream' };
+// time-sensitive is derived, not stored: vence em até 7 dias (ou já venceu) ou sinal externo
+const isTs = (i) => (!!i.due && dayDiff(i.due) <= 7) || !!i.waiting || !!i.review || !!i.activity;
+// escore: the same numbers the ranking shows
+const scoreOf = (i) => { let s = 0; if (i.due) { const n = dayDiff(i.due); s += n < 0 ? 100 : n === 0 ? 80 : n <= 3 ? 50 : n <= 7 ? 25 : 0; }
+  if (i.waiting) s += 30; if (i.review) s += 20; if (i.activity) s += 15; if (i.col === 'doing') s += 15; return s; };
 const toast = (msg) => { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2600); };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const dueChip = (d) => { if (!d) return ''; const n = dayDiff(d); return `<span class="chip ${n < 0 ? 'late' : n === 0 ? 'today' : ''}">${n < 0 ? `${-n}d atrasado` : n === 0 ? 'hoje' : `em ${n}d`}</span>`; };
-const card = (i, opts = {}) => `<div class="card ${i.ts ? 'ts' : ''}" draggable="true" data-id="${i.id}">
-  <div class="t">${i.ts ? '⏱ ' : ''}${esc(i.t)}</div>
+const card = (i, opts = {}) => `<div class="card ${isTs(i) ? 'ts' : ''}" draggable="true" data-id="${i.id}">
+  <div class="t">${isTs(i) ? '⏱ ' : ''}${esc(i.t)}</div>
   <div class="m"><span class="chip">${SRC[i.src] || i.src}</span>${opts.area !== false ? `<span class="chip area">${esc(areaName(i.area))}</span>` : ''}${i.proj ? `<span class="chip proj">${esc(projName(i.proj))}</span>` : ''}${dueChip(i.due)}</div>
   ${i.why && opts.why !== false ? `<div class="why">${esc(i.why)}</div>` : ''}</div>`;
 
@@ -219,7 +226,7 @@ board1.addEventListener('drop', (e) => {
   const it = ITEMS.find((x) => x.id === e.dataTransfer.getData('text/plain')); if (!it) return;
   const to = col.dataset.col;
   if (to === 'doing' && it.col !== 'doing' && ITEMS.filter((x) => x.col === 'doing').length >= WIP) return toast(`Fazendo cheio (${WIP}/${WIP}): termine ou solte uma antes`);
-  it.col = to; drawBoard1();
+  it.col = to; redrawAll();
 });
 
 // ---------- Kanban B: swimlanes by area, columns by flow, one WIP for the whole board ----------
@@ -249,19 +256,25 @@ board2.addEventListener('drop', (e) => {
   const it = ITEMS.find((x) => x.id === e.dataTransfer.getData('text/plain')); if (!it) return;
   const to = col.dataset.col;
   if (to === 'doing' && it.col !== 'doing' && ITEMS.filter((x) => x.col === 'doing').length >= WIP) return toast(`Fazendo cheio (${WIP}/${WIP}): termine ou solte uma antes`);
-  it.col = to; it.area = col.dataset.area; drawBoard2();
+  it.col = to; it.area = col.dataset.area;
+  // a project from another area stays behind: its chip would lie about where the card sits
+  if (it.proj && !PROJS.some((p) => p.id === it.proj && p.parent === it.area)) it.proj = null;
+  redrawAll();
 });
 
 // ---------- Categories A: tree, category from position + content ----------
 function drawTree1() {
   const row = (cls, chip, name, extra = '') => `<div class="row ${cls}">${chip}<span>${esc(name)}</span><span style="margin-left:auto">${extra}</span></div>`;
+  const openIn = (a) => ITEMS.filter((x) => x.area === a && !x.ws && x.col !== 'done').length;
   let out = `<div class="row"><span class="chip">RAIZ</span><b>On my plate</b><span class="chip" style="margin-left:auto">workstream raiz</span></div>`;
   for (const a of AREAS) {
-    const kids = PROJS.filter((p) => p.parent === a.id);
     const cat = a.kind === 'area' ? '<span class="chip area">ÁREA</span>' : a.kind === 'res' ? '<span class="chip res">RECURSO</span>' : '<span class="chip arch">ARQUIVO</span>';
-    out += row('ind1', cat, a.name, `<span class="leaf">${ITEMS.filter((i) => i.area === a.id && i.col !== 'done').length} aberto(s)</span>`);
-    for (const p of kids) out += row('ind2', '<span class="chip proj">PROJETO</span>', p.name, `<span class="chip">${p.target ? `alvo ${p.target.slice(5)}` : 'sem prazo'}</span>`);
-    for (const i of ITEMS.filter((x) => x.area === a.id && !x.proj && x.col !== 'done').slice(0, 2)) out += `<div class="row ind2 leaf"><span class="chip">TAREFA</span>${esc(i.t)}</div>`;
+    out += row('ind1', cat, a.name, `<span class="leaf">${openIn(a.id)} aberto(s)</span>`);
+    for (const p of PROJS.filter((x) => x.parent === a.id)) {
+      // the rule: a project has a target date; without one it is not decided yet
+      out += row('ind2', p.target ? '<span class="chip proj">PROJETO</span>' : '<span class="chip">A CLASSIFICAR</span>', p.name, `<span class="chip">${p.target ? `alvo ${p.target.slice(5)}` : 'sem data'}</span>`);
+    }
+    for (const i of ITEMS.filter((x) => x.area === a.id && !x.proj && !x.ws && x.col !== 'done').slice(0, 2)) out += `<div class="row ind2 leaf"><span class="chip">TAREFA</span>${esc(i.t)}</div>`;
   }
   document.getElementById('tree1').innerHTML = out;
 }
@@ -286,28 +299,27 @@ document.addEventListener('dragleave', (e) => { const l = e.target.closest('.lan
 document.addEventListener('drop', (e) => {
   const l = e.target.closest('.lane'); if (!l) return; e.preventDefault(); l.classList.remove('over');
   const id = e.dataTransfer.getData('text/x-ws'); const w = [...AREAS, ...PROJS].find((x) => x.id === id); if (!w) return;
-  w.kind = l.dataset.kind; drawLanes(); toast(`${w.name} → ${KIND_LABEL[w.kind]} (grava kind: ${w.kind || '—'})`);
+  w.kind = l.dataset.kind; redrawAll(); toast(`${w.name} → ${KIND_LABEL[w.kind]} (grava kind: ${w.kind || '—'})`);
 });
 
 // ---------- Priority A: time bands ----------
 function drawTimeline() {
-  const withTs = ITEMS.filter((i) => i.col !== 'done');
-  const band = (i) => { if (i.due && dayDiff(i.due) < 0) return 0; if (i.due && dayDiff(i.due) === 0) return 1; if (i.due && dayDiff(i.due) <= 7) return 2; if (i.ts) return 3; return 4; };
-  const names = ['Atrasado', 'Hoje', 'Esta semana', 'Sinal externo, sem prazo', 'Sem pressa'];
+  const open = ITEMS.filter((i) => i.col !== 'done' && !i.ws);
+  const band = (i) => { const n = i.due ? dayDiff(i.due) : null; if (n !== null && n < 0) return 0; if (n === 0) return 1; if (n !== null && n <= 7) return 2; if (isTs(i)) return 3; return 4; };
+  const names = ['Atrasado', 'Hoje', 'Até 7 dias', 'Sinal externo, sem prazo', 'Sem pressa'];
   const groups = names.map(() => []);
-  withTs.forEach((i) => groups[band(i)].push(i));
-  groups.forEach((g) => g.sort((a, b) => (b.score || 0) - (a.score || 0)));
+  open.forEach((i) => groups[band(i)].push(i));
+  groups.forEach((g) => g.sort((a, b) => scoreOf(b) - scoreOf(a)));
   document.getElementById('tl1').innerHTML = groups.map((g, n) => g.length ? `<section><h2>${names[n]} · ${g.length}</h2>${g.map((i) => card(i)).join('')}</section>` : '').join('');
 }
 
 // ---------- Priority B: ranked list with visible score ----------
 function drawRank() {
-  const sc = (i) => { let s = i.score || 0; if (i.col === 'doing') s += 15; return s; };
   const only = document.getElementById('tsOnly').checked;
-  const list = ITEMS.filter((i) => i.col !== 'done' && (!only || i.ts)).sort((a, b) => sc(b) - sc(a));
-  const max = Math.max(1, ...list.map(sc));
-  document.getElementById('rank2').innerHTML = list.map((i) => `<tr><td style="width:150px"><div class="bar"><i style="width:${Math.round(sc(i) / max * 100)}%"></i></div></td>
-    <td><span class="score">${sc(i)}</span></td><td>${i.ts ? '<span class="chip ts">⏱</span> ' : ''}${esc(i.t)}</td>
+  const list = ITEMS.filter((i) => i.col !== 'done' && !i.ws && (!only || isTs(i))).sort((a, b) => scoreOf(b) - scoreOf(a));
+  const max = Math.max(1, ...list.map(scoreOf));
+  document.getElementById('rank2').innerHTML = list.map((i) => `<tr><td style="width:150px"><div class="bar"><i style="width:${Math.round(scoreOf(i) / max * 100)}%"></i></div></td>
+    <td><span class="score">${scoreOf(i)}</span></td><td>${isTs(i) ? '<span class="chip ts">⏱</span> ' : ''}${esc(i.t)}</td>
     <td>${i.why ? `<span class="chip">${esc(i.why)}</span>` : ''}</td><td><span class="chip">${COLS.find((c) => c[0] === i.col)[1]}</span></td></tr>`).join('') || '<tr><td>nada time-sensitive agora</td></tr>';
 }
 document.getElementById('tsOnly').addEventListener('change', drawRank);
@@ -318,7 +330,9 @@ document.getElementById('tabs').addEventListener('click', (e) => {
   document.querySelectorAll('#tabs button').forEach((x) => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
   document.querySelectorAll('.view').forEach((v) => v.classList.toggle('on', v.id === b.dataset.v));
 });
-drawBoard1(); drawBoard2(); drawTree1(); drawLanes(); drawTimeline(); drawRank();
+// every view reads the same ITEMS: any change redraws all of them
+function redrawAll() { drawBoard1(); drawBoard2(); drawTree1(); drawLanes(); drawTimeline(); drawRank(); }
+redrawAll();
 </script>
 </body>
 </html>
