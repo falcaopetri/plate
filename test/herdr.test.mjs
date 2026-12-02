@@ -163,3 +163,18 @@ test('a run with a model stays headless in Herdr: herdr-chat takes no model yet,
   assert.equal(runs[PR6].herdr, undefined);
   assert.equal(logged().length, 0); // no Herdr call at all
 });
+
+test('a first message the chat host refuses is reported on the run (and kept for its timeout)', async () => {
+  const bad = path.join(dir, 'chat-host-bad');
+  fs.writeFileSync(bad, '#!/bin/sh\necho "No running host" >&2\nexit 1\n');
+  fs.chmodSync(bad, 0o755);
+  process.env.PLATE_CHAT_HOST = bad;
+  fs.writeFileSync(path.join(dir, 'sources.md'), `---\ndevin_review_dir: ${work}\nherdr: on\n---\n`);
+  const PR7 = 'https://github.com/o/r/pull/7';
+  fs.writeFileSync(calls, '');
+  startReview(PR7);
+  await waitFor(() => /not sent/.test(runs[PR7]?.msg || ''));
+  assert.match(runs[PR7].msg, /prompt was not sent: No running host/);
+  assert.equal(runs[PR7].sendError, 'No running host');
+  process.env.PLATE_CHAT_HOST = hcFake;
+});
