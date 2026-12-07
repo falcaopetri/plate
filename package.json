@@ -17,7 +17,7 @@
     "collect:reviews": "node collectors/reviews.mjs",
     "collect:mine": "node collectors/mine.mjs",
     "collect": "npm run collect:todoist && npm run collect:github && npm run collect:sessions && npm run collect:devin && npm run collect:reviews && npm run collect:mine",
-    "test": "node --test test/*.test.mjs",
+    "test": "node --test --test-reporter=dot test/*.test.mjs",
     "collect:tasknotes": "node collectors/tasknotes.mjs"
   }
 }
