@@ -207,6 +207,7 @@
   .cmenu { position: fixed; z-index: 40; min-width: 210px; max-width: 300px; padding: 5px; border: 1px solid var(--line-2); border-radius: 12px; background: rgb(12 22 20 / .98); box-shadow: 0 16px 40px -14px #000; }
   .cmenu .h { padding: 5px 10px 6px; font-size: var(--fs-xs); color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cmenu button { display: block; width: 100%; padding: 7px 10px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: var(--fs-sm); text-align: left; cursor: pointer; } .cmenu button:hover:not(:disabled) { background: var(--surface-3); } .cmenu button:disabled { color: var(--text-3); cursor: default; }
+  .cmenu .kindrow { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 6px 6px; } .cmenu .kindrow button { width: auto; padding: 3px 8px; font-size: var(--fs-xs); border: 1px solid var(--line); border-radius: 99px; }
   .edge.tk { stroke: var(--b); stroke-width: 1.1; opacity: .5; }
   .canvas svg { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
   .edge { fill: none; stroke: var(--line-2); stroke-width: 1.6; }
@@ -281,6 +282,55 @@
   a.btn, label.btn { text-decoration: none; display: inline-block; font: var(--fs-sm) var(--font); color: var(--text); background: var(--surface-2); border: 1px solid var(--line-2); border-radius: var(--r-sm); padding: 6px 12px; }
   button.btn.danger { color: var(--late); }
   .toast button { font: inherit; font-weight: 600; background: none; border: 0; color: var(--accent); cursor: pointer; }
+
+  /* ---------- kanban (the old Focus now view, widened into a pulled board) ---------- */
+  .kbar { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; margin-bottom: var(--s3); }
+  .kbar .page-h { margin: 0 auto 0 0; }
+  .kboard { display: grid; grid-template-columns: minmax(250px, 1.05fr) minmax(0, 3.4fr); gap: var(--s3); align-items: start; }
+  .kmain { min-width: 0; }
+  .kcols { display: grid; grid-template-columns: repeat(4, minmax(180px, 1fr)); gap: var(--s3); align-items: start; }
+  .kcol { min-height: 220px; padding: var(--s2); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
+  .kcol h3 { display: flex; justify-content: space-between; gap: var(--s2); margin: 0 4px var(--s2); font: 600 var(--fs-xs)/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--text-2); }
+  .kcol.doing { border-color: var(--accent-line); background: var(--accent-soft); }
+  .kcol.doing.full h3 .cnt { color: var(--late); }
+  .kcol .hint { margin: 0 4px var(--s2); font-size: var(--fs-xs); color: var(--text-3); }
+  .kcol.over { border-color: var(--text-2); background: var(--surface-2); }
+  .kcard { position: relative; margin-bottom: var(--s2); padding: var(--s3) var(--s3) var(--s3) var(--s4); border: 1px solid var(--line); border-left: 3px solid var(--k, var(--text-2)); border-radius: var(--r-md); background: rgb(14 24 22 / .78); cursor: grab; }
+  .kcard:hover { border-color: var(--line-2); background: rgb(20 32 29 / .88); }
+  .kcard.dragging { opacity: .35; }
+  .kcard.ts { border-left-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent-line); }
+  .kcard.done { opacity: .62; } .kcard.done .kt { text-decoration: line-through; text-decoration-color: var(--text-3); }
+  .kcard .kt { display: block; color: var(--text); font-weight: 600; font-size: var(--fs-sm); line-height: 1.35; overflow-wrap: anywhere; }
+  .kcard .ks { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-top: 5px; }
+  .kcard .kn { margin-top: 5px; color: var(--text-2); font-size: var(--fs-xs); font-style: italic; overflow-wrap: anywhere; }
+  .kcard .kids { margin-top: var(--s2); padding-top: var(--s2); border-top: 1px dashed var(--line-2); display: flex; flex-direction: column; gap: var(--s1); }
+  .kcard .kid { display: flex; gap: 6px; align-items: baseline; color: var(--text-2); font-size: var(--fs-xs); }
+  .kcard .kid .tx { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ktree { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); padding: var(--s2); }
+  .ktree .kall { margin-bottom: var(--s2); }
+  .ktrow { display: grid; grid-template-columns: 22px 16px minmax(0, 1fr) auto; gap: var(--s2); align-items: center; padding: 6px 8px; border-radius: 8px; cursor: grab; }
+  .ktrow:hover { background: var(--surface-2); }
+  .ktrow .tw { color: var(--text-3); text-align: center; user-select: none; }
+  .ktrow .tt { min-width: 0; color: var(--text); font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ktrow .tt small { color: var(--text-3); font-weight: 400; }
+  .ktrow .tm { display: flex; gap: 5px; align-items: center; justify-content: flex-end; }
+  .ktrow.ind1 { padding-left: 22px; } .ktrow.ind2 { padding-left: 44px; } .ktrow.ind3 { padding-left: 66px; }
+  .kitem { grid-template-columns: 22px 16px minmax(0, 1fr) auto; }
+  .karea { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); padding: var(--s2); }
+  .karea > h3 { display: flex; align-items: center; gap: var(--s2); margin: 0 4px var(--s2); font: 600 var(--fs-xs)/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--text-2); }
+  .karea .kcols { grid-template-columns: repeat(4, minmax(150px, 1fr)); }
+  .kpanel { position: fixed; top: 0; right: 0; bottom: 0; z-index: 24; width: min(560px, 100vw); overflow-y: auto; padding: var(--s5); border-left: 1px solid var(--line-2); background: rgb(9 17 16 / .97); backdrop-filter: blur(20px); box-shadow: -20px 0 60px rgb(0 0 0 / .5); animation: ctxin .22s ease both; }
+  .kpanel .ctx-top { display: flex; gap: var(--s2); align-items: center; margin-bottom: var(--s4); color: var(--text-3); font-size: var(--fs-xs); letter-spacing: .08em; text-transform: uppercase; }
+  .kpanel .ctx-top button { margin-left: auto; } .kpanel .ctx-top button + button { margin-left: 0; }
+  .kpanel h2 { margin: 6px 0 var(--s2); font-size: var(--fs-lg); font-weight: 600; line-height: 1.3; }
+  .kpanel label { display: block; margin: var(--s3) 0 var(--s1); color: var(--text-3); font-size: var(--fs-xs); letter-spacing: .06em; text-transform: uppercase; }
+  .kpanel select, .kpanel input[type="date"] { width: 100%; box-sizing: border-box; margin-bottom: var(--s2); font: var(--fs-sm) var(--font); color: var(--text); background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r-sm); padding: 7px 9px; }
+  .kpanel .knote { width: 100%; box-sizing: border-box; margin: var(--s2) 0; font: var(--fs-sm) var(--font); color: var(--text); background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r-sm); padding: 8px 10px; }
+  .kpanel .moves { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s3) 0 var(--s4); }
+  .kindbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .kindbar .lbl { color: var(--text-3); font-size: var(--fs-xs); }
+  .kindbar .dest { border-style: dashed; }
+  @media (max-width: 1100px) { .kboard { grid-template-columns: 1fr; } .kcols, .karea .kcols { grid-template-columns: repeat(2, minmax(180px, 1fr)); } }
 
   /* ---------- Inbox side panel (Workstreams view): triage list, drag rows onto the map ---------- */
   .wsx.with-panel { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: var(--s4); align-items: start; }
@@ -482,7 +532,7 @@
 <nav class="dock">
   <button data-v="ws"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M12 7.5v4M12 11.5H5v5M12 11.5h7v5"/></svg>Workstreams</button>
   <button data-v="needs"><svg class="i" viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>Needs you<span class="pip" id="pip"></span></button>
-  <button data-v="focus" id="focusBtn"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Focus now<span class="pip quiet" id="fpip"></span></button>
+  <button data-v="focus" id="focusBtn" title="Kanban board"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16M15 4v16"/></svg>Kanban<span class="pip quiet" id="fpip"></span></button>
 </nav>
 <datalist id="devmodels"><option value="opus"><option value="sonnet"><option value="claude-sonnet-4"><option value="claude-opus-4.6"><option value="codex"></datalist>
 <script src="vendor/qrcode.js"></script>
@@ -595,7 +645,7 @@ async function startSetup() {
   }
   toastErr('Devin did not create the session in time; see the Log tab');
 }
-const VNAME = { ws: 'Workstreams', needs: 'Needs you', focus: 'Focus now' };
+const VNAME = { ws: 'Workstreams', needs: 'Needs you', focus: 'Kanban' };
 const pad = (n) => String(n).padStart(2, '0');
 // per-browser UI prefs (Today mode, Inbox panel)
 const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
@@ -645,7 +695,7 @@ function render() {
   $('#stats').innerHTML = `<div class="stat"><b>${S.items.length}</b><span>Items</span></div><div class="stat"><b>${inbox}</b><span>Inbox</span></div>`
     + `<div class="stat need link ${need ? '' : 'zero'}" onclick="window.Notification?.requestPermission?.(); document.querySelector('[data-v=needs]').click()" title="Needs you (click also allows desktop notifications for waiting sessions)"><b>${need}</b><span>Needs you</span></div>`;
   $('#pip').textContent = need; $('#pip').hidden = !need;
-  { const nf = (S.doing || []).length; $('#fpip').textContent = nf; $('#fpip').hidden = !nf; }
+  { const nf = (S.doing || []).filter((p) => !entDone(p)).length; $('#fpip').textContent = nf; $('#fpip').hidden = !nf; }
   syncBadge();
   tabAlert(need);
   collectNotes();
@@ -654,6 +704,7 @@ function render() {
   $('#main').innerHTML = top3Strip() + { ws, needs, focus: focusNow }[view]() + prBar();
   document.querySelector('.tri-act')?.remove();
   if (view === 'ws') { wireWs(); if (panelOpen) wirePanel(); }
+  if (view === 'focus') wireKanban();
   const ip = document.querySelector('.ipanel'); if (ip) ip.scrollTop = panelScroll;
   fitView();
 }
@@ -1041,10 +1092,9 @@ function top3Strip() {
   for (let n = pins.length + prev.length; n < 3; n++) slots.push(`<div class="t3 free" title="Right-click a node or card to pin"><span class="n">${n + 1}</span>Free slot</div>`);
   return `<div class="top3"><span class="t3lbl">Today's focus <b>${pins.filter((p) => pinInfo(p).done).length ? `${pins.filter((p) => pinInfo(p).done).length}✓ · ` : ''}${pins.length}/3</b>${prev.length ? ` · from ${esc(dayLabel(S.top3Prev.day))}<button class="carry" data-carryall>carry all</button>` : free ? ` · ${free} free` : ''}</span>${slots.join('')}</div>`;
 }
-// "Focus now": a view of its own with the short-memory slots (what I'm working on right now). Persistent (not per day), size-limited
-// by `doing_limit`. Each slot shows a "where I stopped" line and the context that hangs off it (tasks, PRs, sessions, to-dos).
+// "Fazendo" slots: the old Focus now short-memory list, now one column of the kanban. Persistent (not per day),
+// size-limited by `doing_limit`. Each slot keeps its "where I stopped" line and context (tasks, PRs, sessions, to-dos).
 const isDoing = (type, ref) => (S.doing || []).some((p) => p.type === type && p.ref === ref);
-let fcol = new Set(); // slots collapsed in this tab
 const ctxRow = (i) => {
   const k = i.source === 'tasknotes' || i.source === 'todoist' ? 'task' : i.tool === 'devin' ? 'session' : i.kind === 'issue' ? 'issue' : isPull(i) || i.kind === 'pr' ? 'PR' : i.source === 'link' ? 'link' : i.source;
   const t = SAFE_URL.test(i.url || '') ? `<a class="tx" href="${esc(ext(i.url))}"${tgt(i.url)}>${esc(nameOf(i))}</a>` : `<span class="tx">${esc(nameOf(i))}</span>`;
@@ -1066,28 +1116,236 @@ function slotContext(p) {
   const rows = list.slice(0, 8).map(ctxRow).join('') + todos.slice(0, 5).map((t) => `<div class="fr"><span class="chip dim">to-do</span><span class="tx">${esc(t)}</span></div>`).join('');
   return rows ? `<div class="fctx">${rows}${list.length > 8 ? `<div class="fr"><span class="tx dimtx">+${list.length - 8} more in the workstream</span></div>` : ''}</div>` : '';
 }
+// Kanban: only what you pull sits on the board. "Tudo" is the catalog (the whole tree, collapsed); Próximo is the short
+// queue, Fazendo is the old Focus now slots (doing.json, notes and doing_limit kept), Esperando is only ever user-moved,
+// and Feito shows completions from the last `done_days`. A workstream card is one card however many children it has;
+// a child pulled while its parent is doing rides inside it without taking another slot.
+const KCOLS = [['next', 'Próximo'], ['doing', 'Fazendo'], ['waiting', 'Esperando'], ['done', 'Feito']];
+const KIND_LABEL = { area: 'Área', project: 'Projeto', task: 'Tarefa', resource: 'Recurso', archive: 'Arquivo' };
+const KIND_ORDER = Object.keys(KIND_LABEL);
+const COL_LABEL = { next: 'Próximo', doing: 'Fazendo', waiting: 'Esperando', done: 'Feito', all: 'Tudo' };
+let ktreeOpen = new Set(store.get('plate.ktree', []));
+let kleaves = store.get('plate.kleaves', false);
+let karea = store.get('plate.karea', false);
+let kopen = null; // {type, ref} of the card open in the side panel
+const kkey = (p) => `${p.type}:${p.ref}`;
+const entOf = (c) => (c.type === 'ws' ? wsOf(c.ref) : S.items.find((x) => x.id === c.ref));
+const entTitle = (c) => { const e = entOf(c); return e ? (c.type === 'ws' ? e.name : nameOf(e)) : c.ref; };
+const entDone = (c) => { const e = entOf(c); return c.type === 'ws' ? !e || e.state === 'done' || e.state === 'archived' : !e || e.state === 'done' || e.state === 'gone'; };
+const entDoneAt = (c) => { const e = entOf(c); return c.type === 'item' ? (e.updated || c.doneAt || S.today) : (c.doneAt || S.today); };
+const wsParent = (w) => (w?.parent ? wsOf(w.parent) : null);
+const wsSubtree = (slug) => {
+  const out = [slug];
+  for (const w of S.workstreams) { let p = w, n = 0; while (p && n++ < 60) { if (p.slug === slug) { out.push(w.slug); break; } p = wsOf(p.parent); } }
+  return out;
+};
+const subtreeItems = (slug) => { const ss = new Set(wsSubtree(slug)); return S.items.filter((i) => i.workstream && ss.has(i.workstream)); };
+const wsOpenTodos = (w) => (w.body || '').split('\n').filter((l) => { const m = l.match(TODO_RE); return m && m[1] === ' '; }).length;
+const wsOpenBelow = (w) => {
+  const ss = wsSubtree(w.slug), live = (i) => i.state !== 'done' && i.state !== 'gone' && !i.dismissed;
+  return subtreeItems(w.slug).some(live) || S.workstreams.filter((x) => ss.includes(x.slug)).some((x) => wsOpenTodos(x) > 0);
+};
+const plateRoot = () => { const roots = S.workstreams.filter((w) => !w.parent || !wsOf(w.parent)); return roots.find((w) => /on my plate/i.test(w.name)) || (roots.length === 1 ? roots[0] : null); };
+const wsKind = (w) => {
+  if (w?.kind && KIND_LABEL[w.kind]) return w.kind;
+  if (w?.state === 'archived') return 'archive';
+  const r = plateRoot();
+  if (r && w?.parent === r.slug) return 'area';
+  return null;
+};
+const wsArea = (w) => { let cur = w, n = 0; while (cur && n++ < 60) { if (wsKind(cur) === 'area') return cur; cur = wsOf(cur.parent); } return null; };
+const itemDeadline = (i) => i.due || i.target || null;
+const wsDue = (w) => {
+  if (!w) return null;
+  if (w.due) return { date: w.due, derived: false };
+  let best = null;
+  for (const i of subtreeItems(w.slug)) { const d = itemDeadline(i); if (d && (!best || d < best)) best = d; }
+  return best ? { date: best, derived: true } : null;
+};
+const cardDue = (c) => (c.type === 'item' ? (entOf(c) ? { date: entOf(c).due || entOf(c).target || null, derived: false } : null) : wsDue(entOf(c)));
+const cardNeeds = (c) => (c.type === 'item' ? !!entOf(c)?.needsYou : subtreeItems(c.ref).some((i) => i.needsYou));
+const bandOf = (c) => {
+  const d = cardDue(c)?.date;
+  if (d) { if (d < S.today) return 0; if (d === S.today) return 1; if (d <= shiftDay(S.today, 7)) return 2; }
+  return cardNeeds(c) ? 3 : 4;
+};
+const BAND = ['Atrasado', 'Hoje', 'Até 7d', 'Esperando você', ''];
+const byBand = (a, b) => a.band - b.band || String(a.due?.date || '9').localeCompare(String(b.due?.date || '9')) || entTitle(a).localeCompare(entTitle(b));
+const leafOk = (c) => !kleaves || c.col === 'doing' || c.type === 'item' || !wsOpenBelow(entOf(c));
+function boardColumns() {
+  const placements = [];
+  for (const p of S.doing || []) placements.push({ type: p.type, ref: p.ref, col: 'doing', slot: true, since: p.since, note: p.note });
+  for (const c of S.kanban || []) placements.push({ type: c.type, ref: c.ref, col: c.col, inside: c.inside, parent: c.parent, since: c.since, note: c.note, doneAt: c.doneAt });
+  const doingWs = new Set(placements.filter((p) => p.col === 'doing' && !p.inside && p.type === 'ws' && entOf(p) && !entDone(p)).map((p) => p.ref));
+  const cols = { next: [], doing: [], waiting: [], done: [], inside: new Map() };
+  const cutoff = shiftDay(S.today, -(S.doneDays || 7));
+  for (const p of placements) {
+    const e = entOf(p); if (!e || e.state === 'archived') continue;
+    const done = entDone(p); let col = p.col, doneAt = null;
+    if (p.inside) { if (done) { col = 'done'; doneAt = entDoneAt(p); } else col = doingWs.has(p.parent) ? 'doing' : 'next'; }
+    else if (done) { col = 'done'; doneAt = entDoneAt(p); }
+    else if (p.col === 'done') { col = 'done'; doneAt = p.doneAt || S.today; }
+    if (col === 'done' && (!doneAt || doneAt < cutoff)) continue;
+    const card = { type: p.type, ref: p.ref, col, since: p.since || '', note: p.note, doneAt, inside: p.inside, parent: p.parent, slot: p.slot };
+    card.due = cardDue(card); card.needs = cardNeeds(card); card.band = bandOf(card); card.ts = card.band < 4;
+    if (col === 'doing' && p.inside) { if (!cols.inside.has(p.parent)) cols.inside.set(p.parent, []); cols.inside.get(p.parent).push(card); }
+    else cols[col].push(card);
+  }
+  cols.next.sort(byBand); cols.waiting.sort(byBand); cols.done.sort((a, b) => String(b.doneAt).localeCompare(String(a.doneAt)));
+  return cols;
+}
+const placedMap = (cols) => { const m = new Map(); for (const c of ['next', 'doing', 'waiting', 'done']) for (const card of cols[c]) m.set(kkey(card), card.col); for (const kids of cols.inside.values()) for (const card of kids) m.set(kkey(card), 'doing'); return m; };
+function cardChips(c) {
+  const e = entOf(c), out = [];
+  if (c.type === 'ws') {
+    const k = wsKind(e); if (k) out.push(`<span class="chip ${e.kind ? '' : 'dim'}" title="${e.kind ? 'Category' : 'Guessed category — right-click or drag to set'}">${esc(KIND_LABEL[k])}</span>`);
+    if (c.col !== 'done' && !wsOpenBelow(e)) out.push('<span class="chip dim" title="Nothing open underneath">no next action</span>');
+  } else {
+    if (e.workstream) out.push(`<span class="chip ws">▸ ${esc(wsOf(e.workstream)?.name || e.workstream)}</span>`);
+    if (e.source === 'todoist' || e.source === 'tasknotes') out.push('<span class="chip dim">Task</span>');
+  }
+  const d = c.due?.date; if (d) out.push(`<span class="chip ${d < S.today ? 'late' : d === S.today ? 'today' : 'soon'}" title="${c.due.derived ? 'Nearest deadline below (derived)' : 'Deadline'}">${c.due.derived ? '≈ ' : ''}${d < S.today ? 'overdue ' : d === S.today ? 'today ' : ''}${esc(dueLabel(d))}</span>`);
+  if (c.band < 3) out.push(`<span class="chip ${c.band === 0 ? 'late' : 'need'}">${BAND[c.band]}</span>`);
+  else if (c.band === 3) out.push(`<span class="chip need">${BAND[3]}</span>`);
+  return out.join('');
+}
+function kcard(c, cols) {
+  const e = entOf(c); if (!e) return '';
+  const kids = c.col === 'doing' && !c.inside ? (cols.inside.get(c.ref) || []) : [];
+  const note = c.note ? `<div class="kn">${esc(c.note)}</div>` : '';
+  const kidRows = kids.length ? `<div class="kids">${kids.map((k) => `<div class="kid" data-kopen="${esc(kkey(k))}"><span class="chip dim">${esc(k.type === 'ws' ? 'ws' : 'item')}</span><span class="tx">${esc(entTitle(k))}</span></div>`).join('')}</div>` : '';
+  return `<article class="kcard ${c.ts ? 'ts' : ''} ${c.col === 'done' ? 'done' : ''}" data-k="${esc(kkey(c))}" data-kopen="${esc(kkey(c))}" data-pin="${esc(kkey(c))}" draggable="true" style="--k:${c.type === 'ws' ? branchColor(e) : 'var(--accent)'}">
+    <span class="kt">${esc(entTitle(c))}</span><div class="ks"><span class="chip dim">${esc(c.type === 'ws' ? 'workstream' : e.kind || e.source || 'item')}</span>${cardChips(c)}</div>${note}${kidRows}</article>`;
+}
+function colHtml(id, cards, cols) {
+  const lim = S.doingLimit || 4, list = (id === 'doing' ? cards : cards.filter(leafOk));
+  const meta = { next: 'chosen, not started', doing: `${list.length}/${lim} slots · one card = one slot`, waiting: 'only you move cards here', done: `last ${S.doneDays || 7} days` }[id];
+  return `<section class="kcol ${id} ${id === 'doing' && list.length >= lim ? 'full' : ''}" data-col="${id}">
+    <h3>${COL_LABEL[id]}<span class="cnt">${list.length}${id === 'doing' ? `/${lim}` : ''}</span></h3><p class="hint">${meta}</p>
+    ${list.map((c) => kcard(c, cols)).join('') || '<p class="hint">Drop a card here</p>'}</section>`;
+}
+function allTree(cols) {
+  const placed = placedMap(cols);
+  const itemsFor = (slug) => S.items.filter((i) => i.workstream === slug && i.state !== 'gone')
+    .sort((a, b) => (b.needsYou ? 1 : 0) - (a.needsYou ? 1 : 0) || String(itemDeadline(a) || '9').localeCompare(String(itemDeadline(b) || '9')) || nameOf(a).localeCompare(nameOf(b)));
+  const childWs = (slug) => S.workstreams.filter((w) => w.parent === slug).sort((a, b) => a.name.localeCompare(b.name));
+  const loose = S.items.filter((i) => !i.workstream && i.state !== 'gone')
+    .sort((a, b) => (b.needsYou ? 1 : 0) - (a.needsYou ? 1 : 0) || String(itemDeadline(a) || '9').localeCompare(String(itemDeadline(b) || '9')) || nameOf(a).localeCompare(nameOf(b)));
+  const rowMeta = (p) => { const col = placed.get(kkey(p)); return col ? `<span class="chip">${COL_LABEL[col]}</span>` : ''; };
+  const itemRow = (i, depth) => {
+    const k = kindOf(i), p = { type: 'item', ref: i.id };
+    return `<div class="ktrow kitem ind${Math.min(depth, 3)}" data-k="${esc(kkey(p))}" data-pin="${esc(kkey(p))}" draggable="true" data-kopen="${esc(kkey(p))}">
+      <span class="g">${GLYPH[k] || ''}</span><span class="tt ${i.state === 'done' ? 'dimtx' : ''}">${esc(nameOf(i))}${i.state === 'done' ? ' <small>done</small>' : ''}</span>
+      <span class="tm">${dueTag(i)}${i.needsYou ? '<span class="chip need">needs you</span>' : ''}${rowMeta(p)}</span></div>`;
+  };
+  const node = (w, depth) => {
+    const kids = childWs(w.slug), items = itemsFor(w.slug), open = kids.length + items.length, p = { type: 'ws', ref: w.slug };
+    const k = wsKind(w), exp = ktreeOpen.has(w.slug);
+    const head = `<div class="ktrow ind${Math.min(depth, 3)}" data-k="${esc(kkey(p))}" data-pin="${esc(kkey(p))}" draggable="true" data-kopen="${esc(kkey(p))}">
+      <button class="tw" data-ktgl="${esc(w.slug)}" title="${exp ? 'Collapse' : 'Expand'}">${open ? (exp ? '▾' : '▸') : '·'}</button>
+      <span class="g">${GLYPH.ws || '◈'}</span><span class="tt">${esc(w.name)}${w.state !== 'active' ? ` <small>${esc(w.state)}</small>` : ''}</span>
+      <span class="tm">${k ? `<span class="chip ${w.kind ? '' : 'dim'}">${esc(KIND_LABEL[k])}</span>` : ''}${open ? `<span class="chip dim">${open}</span>` : ''}${rowMeta(p)}</span></div>`;
+    if (!exp || !open) return head;
+    return head + kids.map((c) => node(c, depth + 1)).join('') + items.map((i) => itemRow(i, depth + 1)).join('');
+  };
+  const roots = S.workstreams.filter((w) => !w.parent || !wsOf(w.parent)).sort((a, b) => a.name.localeCompare(b.name));
+  const inboxOpen = loose.length > 0, inboxExp = ktreeOpen.has('');
+  const inbox = loose.length ? `<div class="ktrow ind0" data-ktgl=""><button class="tw">${inboxExp ? '▾' : '▸'}</button><span class="g">${GLYPH.note || '✉'}</span><span class="tt">Inbox <small>${loose.length} unclassified</small></span><span class="tm"></span></div>` + (inboxExp ? loose.map((i) => itemRow(i, 1)).join('') : '') : '';
+  return `<div class="ktree">${inbox}${roots.map((w) => node(w, 0)).join('') || '<p class="hint">No workstreams yet.</p>'}</div>`;
+}
 function focusNow() {
-  const d = S.doing || [], lim = S.doingLimit || 4;
-  const head = `<div class="page-h"><h2>Focus now</h2><p>${d.length}/${lim} slots · what you're working on right now. Finish or drop one to make room. Drag a card, node or Inbox row onto Focus now in the dock, or hover it and press <b>f</b>.</p></div>`;
-  if (!d.length) return head + '<div class="empty">Nothing in focus yet. Drag something onto Focus now in the dock, or hover a card, node or row and press f.</div>';
-  const slots = d.map((p, n) => {
-    const f = pinInfo(p), k = p.type === 'ws' ? 'workstream' : (S.items.find((x) => x.id === p.ref)?.kind || 'item'), col = fcol.has(p.ref);
-    const it = p.type === 'item' ? S.items.find((x) => x.id === p.ref) : null, link = it && SAFE_URL.test(it.url || '') ? it.url : '', wn = it?.workstream ? wsOf(it.workstream)?.name : '';
-    return `<section class="fslot ${col ? 'col' : ''}"><div class="ftop"><span class="n">${n + 1}</span><button class="ftitle" data-dopen="${n}" title="Open">${esc(f.t)}</button><span class="chip dim">${esc(k)}</span>${wn ? `<span class="chip ws" title="Its workstream">▸ ${esc(wn)}</span>` : ''}${p.since ? `<span class="fsince">${esc(ago(p.since))}</span>` : ''}
-      ${link ? `<button class="fib" data-dlink="${n}" title="Open the item itself (${esc(link.replace(/^https?:\/\//, '').slice(0, 40))})">↗</button>` : ''}<button class="fib" data-dnote="${n}" title="Where I stopped (a note to myself)">✎</button><button class="fib" data-dcol="${esc(p.ref)}" title="${col ? 'Expand' : 'Collapse'}">${col ? '▸' : '▾'}</button><button class="fib" data-ddrop="${n}" title="Finished or dropped: free the slot">✓</button></div>
-      ${p.note ? `<div class="fnote">${esc(p.note)}</div>` : `<div class="fnote add" data-dnote="${n}">Where did you stop? Click to leave yourself a note.</div>`}
-      ${col ? '' : slotContext(p)}</section>`;
+  const cols = boardColumns(), lim = S.doingLimit || 4;
+  const head = `<div class="page-h"><h2>Kanban</h2><p>Only what you pull is here. Drag from <b>Tudo</b> into Próximo, Fazendo (the old Focus now, ${lim} slots), Esperando or Feito; hover a card and press <b>f</b>, or drop it on the dock. Needs-you never moves a card by itself.</p></div>
+    <div class="kbar"><button class="btn ${kleaves ? 'on' : ''}" data-kleaves title="Show only leaf cards: items and workstreams with nothing open below">Leaves only</button>
+    <button class="btn ${karea ? 'on' : ''}" data-karea title="Group the flow columns into swimlanes by area">Group by area</button>
+    <span class="kindbar"><span class="lbl">Set category:</span>${KIND_ORDER.map((k) => `<button class="btn dest" data-kind="${k}" title="Drop a workstream here to set kind: ${k}">${esc(KIND_LABEL[k])}</button>`).join('')}<button class="btn dest" data-kind="" title="Drop a workstream here to clear kind">Clear</button></span></div>`;
+  const board = karea
+    ? `<div class="kboard"><section class="kcol all" data-col="all"><h3>Tudo<span class="cnt">${S.workstreams.length}</span></h3><p class="hint">collapsed tree · drag a node or leaf</p>${allTree(cols)}</section>
+       <div class="kmain">${areaBoard(cols)}</div></div>`
+    : `<div class="kboard"><section class="kcol all" data-col="all"><h3>Tudo<span class="cnt">${S.workstreams.length}</span></h3><p class="hint">collapsed tree · drag a node or leaf</p>${allTree(cols)}</section>
+       <div class="kmain"><div class="kcols">${KCOLS.map(([id]) => colHtml(id, cols[id], cols)).join('')}</div></div></div>`;
+  return head + board + kanbanPanel(cols);
+}
+function areaBoard(cols) {
+  const lanes = new Map();
+  const put = (key, name, c) => { if (!lanes.has(key)) lanes.set(key, { name, cols: { next: [], doing: [], waiting: [], done: [] } }); lanes.get(key).cols[c.col].push(c); };
+  for (const [id] of KCOLS) for (const c of cols[id]) {
+    let key = 'other', name = 'Other';
+    if (c.type === 'item') { const w = c.ref && S.items.find((x) => x.id === c.ref)?.workstream ? wsOf(S.items.find((x) => x.id === c.ref).workstream) : null; const a = w && wsArea(w); if (a) { key = a.slug; name = a.name; } else if (!w) { key = 'inbox'; name = 'Inbox'; } }
+    else { const a = wsArea(entOf(c)); if (a) { key = a.slug; name = a.name; } }
+    put(key, name, c);
+  }
+  const order = [...lanes.entries()].sort((a, b) => a[1].name.localeCompare(b[1].name));
+  return order.map(([key, l]) => `<section class="karea" data-area="${esc(key)}"><h3>${esc(l.name)}</h3><div class="kcols">${KCOLS.map(([id]) => colHtml(id, l.cols[id], cols)).join('')}</div></section>`).join('') || '<div class="empty">No cards on the board yet.</div>';
+}
+function kanbanPanel(cols) {
+  if (!kopen) return '';
+  const c = { type: kopen.type, ref: kopen.ref }, e = entOf(c); if (!e) { kopen = null; return ''; }
+  const cur = ['next', 'doing', 'waiting', 'done'].find((id) => (cols[id] || []).some((x) => kkey(x) === kkey(c)) || [...(cols.inside?.values() || [])].flat().some((x) => kkey(x) === kkey(c)));
+  const isWs = c.type === 'ws', w = isWs ? e : null, i = !isWs ? e : null;
+  const title = isWs ? e.name : nameOf(e);
+  const note = (cols.next.concat(cols.doing, cols.waiting, cols.done).find((x) => kkey(x) === kkey(c)) || [...(cols.inside?.values() || [])].flat().find((x) => kkey(x) === kkey(c)) || {}).note || '';
+  const kindSel = isWs ? `<label>Category</label><select id="kKind">${['', ...KIND_ORDER].map((k) => `<option value="${k}" ${k === (e.kind || '') ? 'selected' : ''}>${k ? esc(KIND_LABEL[k]) : 'auto / guess'}</option>`).join('')}</select>
+    <label>Due</label><input id="kDue" type="date" value="${esc(e.due || '')}">` : '';
+  return `<aside class="kpanel"><div class="ctx-top"><span>${isWs ? 'Workstream' : 'Item'}</span><button class="btn" data-kclose>Close</button></div>
+    <h2>${esc(title)}</h2>
+    ${kindSel}
+    <div class="moves">${KCOLS.map(([id, label]) => `<button class="btn ${cur === id ? 'on' : ''}" data-kmove="${id}">${label}</button>`).join('')}<button class="btn" data-kmove="all">Off board</button></div>
+    <label>Where I stopped</label><textarea class="knote" id="kNote" rows="2" placeholder="A note to myself…">${esc(note)}</textarea><button class="btn" data-knote-save>Save note</button>
+    ${isWs ? `<div class="chips" style="margin:10px 0">${(S.workstreams.filter((x) => x.parent === e.slug)).map((x) => `<button class="chip ws" data-openws="${esc(x.slug)}">▸ ${esc(x.name)}</button>`).join('')}</div>` : ''}
+    ${slotContext(c)}
+    ${i && SAFE_URL.test(i.url || '') ? `<p style="margin-top:12px"><a class="btn" href="${esc(ext(i.url))}" ${tgt(i.url)}>Open item ↗</a></p>` : ''}
+    ${w ? `<p style="margin-top:12px"><button class="btn" data-openws="${esc(w.slug)}">Open workstream</button></p>` : ''}</aside>`;
+}
+async function moveCard(type, ref, col) {
+  const r = await post('/api/kanban', { type, ref, col });
+  if (!r) return null;
+  if (r.fallback === 'doing-full') toast('Fazendo is full — the card went to Próximo instead');
+  else toast(`${entTitle({ type, ref })} → ${COL_LABEL[r.col] || r.col}`);
+  await load(); return r;
+}
+async function setDoing(type, ref, on) { await moveCard(type, ref, on ? 'doing' : 'all'); }
+function wireKanban() {
+  const cardPayload = (e) => {
+    const raw = e.dataTransfer.getData('application/x-plate-card');
+    if (raw) { try { return JSON.parse(raw); } catch {} }
+    const ws = e.dataTransfer.getData('application/x-plate-ws');
+    if (ws) return { type: 'ws', ref: ws };
+    const id = e.dataTransfer.getData('text/plain');
+    return id ? { type: 'item', ref: id } : null;
+  };
+  document.querySelectorAll('.kcol[data-col]').forEach((col) => {
+    col.ondragover = (e) => { const p = cardPayload(e); if (!p) return; e.preventDefault(); col.classList.add('over'); };
+    col.ondragleave = () => col.classList.remove('over');
+    col.ondrop = async (e) => { e.preventDefault(); e.stopPropagation(); col.classList.remove('over'); const p = cardPayload(e); if (p) await moveCard(p.type, p.ref, col.dataset.col); };
   });
-  return head + `<div class="fslots">${slots.join('')}</div>`;
+  document.querySelectorAll('[data-kind]').forEach((b) => {
+    b.ondragover = (e) => { const p = cardPayload(e); if (p?.type !== 'ws') return; e.preventDefault(); b.classList.add('over'); };
+    b.ondragleave = () => b.classList.remove('over');
+    b.ondrop = async (e) => { e.preventDefault(); e.stopPropagation(); const p = cardPayload(e); if (p?.type === 'ws' && await post('/api/ws/update', { slug: p.ref, kind: b.dataset.kind })) load(); };
+  });
+  document.querySelectorAll('.kcard[draggable], .ktrow[draggable]').forEach((el) => {
+    el.ondragstart = (e) => {
+      const key = el.dataset.k || el.dataset.pin; if (!key) return;
+      const [type, ...r] = key.split(':'); const ref = r.join(':');
+      e.dataTransfer.setData('application/x-plate-card', JSON.stringify({ type, ref }));
+      e.dataTransfer.setData('application/x-plate-ws', type === 'ws' ? ref : '');
+      e.dataTransfer.setData('text/plain', ref);
+      el.classList.add('dragging');
+    };
+    el.ondragend = () => el.classList.remove('dragging');
+  });
+  document.querySelectorAll('[data-kopen]').forEach((el) => (el.onclick = (e) => { if (e.target.closest('a, button, input, select, textarea')) return; e.stopPropagation(); const [type, ...r] = el.dataset.kopen.split(':'); kopen = { type, ref: r.join(':') }; render(); }));
+  document.querySelectorAll('[data-kclose]').forEach((b) => (b.onclick = () => { kopen = null; render(); }));
+  document.querySelectorAll('[data-kmove]').forEach((b) => (b.onclick = async () => { if (kopen) { const p = { ...kopen }; await moveCard(p.type, p.ref, b.dataset.kmove); } }));
+  document.querySelectorAll('[data-knote-save]').forEach((b) => (b.onclick = async () => { if (!kopen) return; const note = $('#kNote')?.value || ''; if (await post('/api/kanban/note', { type: kopen.type, ref: kopen.ref, note })) load(); }));
+  document.querySelectorAll('[data-openws]').forEach((b) => (b.onclick = () => { view = 'ws'; setFocus(b.dataset.openws); }));
+  if ($('#kKind')) $('#kKind').onchange = async (e) => { if (kopen?.type === 'ws' && await post('/api/ws/update', { slug: kopen.ref, kind: e.target.value })) load(); };
+  if ($('#kDue')) $('#kDue').onchange = async (e) => { if (kopen?.type === 'ws' && await post('/api/ws/update', { slug: kopen.ref, due: e.target.value })) load(); };
+  document.querySelectorAll('[data-ktgl]').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); const s = b.dataset.ktgl; ktreeOpen.has(s) ? ktreeOpen.delete(s) : ktreeOpen.add(s); store.set('plate.ktree', [...ktreeOpen]); render(); }));
+  document.querySelectorAll('[data-kleaves]').forEach((b) => (b.onclick = () => { kleaves = !kleaves; store.set('plate.kleaves', kleaves); render(); }));
+  document.querySelectorAll('[data-karea]').forEach((b) => (b.onclick = () => { karea = !karea; store.set('plate.karea', karea); render(); }));
 }
-// a slot's title takes you to where the thing lives (its workstream, or the Inbox search for an unclassified item); ↗ opens its own link
-function openDoing(p) {
-  if (p.type === 'ws') return openPin(p);
-  const i = S.items.find((x) => x.id === p.ref); if (!i) return;
-  if (i.workstream && wsOf(i.workstream)) { view = 'ws'; return setFocus(i.workstream); }
-  view = 'ws'; focus = null; panelOpen = true; tscope = 'inbox'; tq = nameOf(i); render();
-}
-async function setDoing(type, ref, on) { if (await postUndo('/api/doing', { type, ref, on }, `${on ? 'Focus now' : 'Left focus now'}`, { type, ref, on: !on })) load(); }
 function openPin(p) {
   if (p.type === 'ws') { view = 'ws'; return setFocus(p.ref); }
   const i = S.items.find((x) => x.id === p.ref); if (!i) return;
@@ -1101,14 +1359,6 @@ document.addEventListener('click', async (e) => {
   const arch = e.target.closest('[data-arch]'); if (arch) { e.stopPropagation(); openArchive(arch.dataset.arch); return; }
   const fnow = e.target.closest('[data-fnow]');
   if (fnow) { e.stopPropagation(); const [t, ...r] = fnow.dataset.fnow.split(':'); setDoing(t, r.join(':'), !isDoing(t, r.join(':'))); return; }
-  const dd = e.target.closest('[data-ddrop]');
-  if (dd) { e.stopPropagation(); const p = S.doing[Number(dd.dataset.ddrop)]; if (p) setDoing(p.type, p.ref, false); return; }
-  const dnote = e.target.closest('[data-dnote]');
-  if (dnote) { e.stopPropagation(); const p = S.doing[Number(dnote.dataset.dnote)]; const v = p && prompt('Where did you stop? (empty clears)', p.note || ''); if (v !== null && v !== false && p && await post('/api/doing', { type: p.type, ref: p.ref, note: v })) load(); return; }
-  const dlk = e.target.closest('[data-dlink]');
-  if (dlk) { e.stopPropagation(); const p = S.doing[Number(dlk.dataset.dlink)], i = p && S.items.find((x) => x.id === p.ref); if (i && SAFE_URL.test(i.url || '')) openExt(i.url); return; }
-  const dcol = e.target.closest('[data-dcol]'); if (dcol) { const r = dcol.dataset.dcol; fcol.has(r) ? fcol.delete(r) : fcol.add(r); render(); return; }
-  const dop = e.target.closest('[data-dopen]'); if (dop) { e.preventDefault(); openDoing(S.doing[Number(dop.dataset.dopen)]); return; }
   const tdd = e.target.closest('[data-tddone]');
   if (tdd) { e.stopPropagation(); if (tdd.disabled) return; tdd.disabled = true; /* a double click must not close a recurring task twice */ if (await post('/api/todoist/done', { id: tdd.dataset.tddone, done: tdd.dataset.to === '1' })) load(); else tdd.disabled = false; return; }
   const tnd = e.target.closest('[data-tndone]');
@@ -1137,12 +1387,14 @@ document.addEventListener('contextmenu', (e) => {
     + (type === 'ws' ? '<button data-act="child">＋ Child workstream…</button>' : '')
     + (type === 'ws' ? (rootFilter === ref ? '<button data-act="showall">◌ Show the whole map</button>' : '<button data-act="only">◉ Show only this and its children</button>') : '')
     + (type === 'ws' && wsOf(ref)?.parent ? '<button data-act="unparent">✂ Remove parent (make root)</button>' : '')
-    + (isDoing(type, ref) ? '<button data-act="doff">◎ Remove from Focus now</button>' : (S.doing || []).length >= (S.doingLimit || 4) ? `<button disabled>Focus now is full (${S.doingLimit || 4}) · finish one first</button>` : '<button data-act="don">◎ Add to Focus now</button>');
+    + (type === 'ws' ? `<div class="h">Category</div><div class="kindrow">${['', ...KIND_ORDER].map((k) => `<button data-act="kind:${k}">${k ? esc(KIND_LABEL[k]) : 'Auto'}</button>`).join('')}</div>` : '')
+    + (isDoing(type, ref) ? '<button data-act="doff">◎ Remove from Fazendo</button>' : '<button data-act="don">◎ Move to Fazendo</button>');
   m.onclick = async (ev) => { const a = ev.target.closest('[data-act]'); if (!a) return; m.remove();
     if (a.dataset.act === 'child') { const nm = (prompt(`New workstream under “${name}”`) || '').trim(); if (!nm) return; const r = await post('/api/ws/create', { name: nm, parent: ref }); if (r) { freshWs = r.slug; freshShown = null; clearTimeout(freshT); freshT = setTimeout(() => { freshWs = null; document.querySelector('.wnode.fresh')?.classList.remove('fresh'); }, 8000); load(); } return; }
     if (a.dataset.act === 'only') { setRootFilter(ref); return; }
     if (a.dataset.act === 'showall') { setRootFilter(null); return; }
     if (a.dataset.act === 'unparent') { await postUndo('/api/ws/update', { slug: ref, parent: '' }, 'Removed parent', { slug: ref, parent: wsOf(ref)?.parent || '' }); load(); return; }
+    if (a.dataset.act.startsWith('kind:')) { const k = a.dataset.act.slice(5); if (await postUndo('/api/ws/update', { slug: ref, kind: k }, `Category: ${k ? KIND_LABEL[k] : 'auto'}`, { slug: ref, kind: wsOf(ref)?.kind || '' })) load(); return; }
     if (a.dataset.act[0] === 'd') setDoing(type, ref, a.dataset.act === 'don'); else setPin(type, ref, a.dataset.act === 'on'); };
   document.body.append(m);
   m.style.left = `${Math.min(e.clientX, innerWidth - m.offsetWidth - 8)}px`; m.style.top = `${Math.min(e.clientY, innerHeight - m.offsetHeight - 8)}px`;
@@ -1627,7 +1879,7 @@ function focusView(w) {
   const empty = !items.length ? '<div class="empty">Nothing in this workstream yet. Paste a link or note, or drag items here from the Board.</div>' : '';
   return `<div class="focus ${enter ? 'enter' : ''}">
     <header class="fhead" data-pin="ws:${esc(w.slug)}"><h1>${esc(w.name)}</h1>
-      <div class="wrow">${w.note ? (w.noteMissing ? `<span class="chip late" title="No note with this name in the vault">note “${esc(w.note)}” not found</span>` : `<a class="btn" href="obsidian://open?vault=${encodeURIComponent(S.vault || '')}&file=${encodeURIComponent(w.note)}" title="Open the note this workstream is built on">Open note</a>`) : `<a class="btn" href="obsidian://open?vault=${encodeURIComponent(S.vault || '')}&file=${encodeURIComponent(`${S.dataDir.split('/').slice(-2).join('/')}/workstreams/${w.slug}`)}" title="Edit this workstream's file (its to-dos and text) in Obsidian">Open in Obsidian</a>`}<button class="btn" data-fnow="ws:${esc(w.slug)}" title="Put this workstream in Focus now (or take it out). Also: hover it and press f">${isDoing('ws', w.slug) ? '◎ In focus · remove' : '◎ Focus now'}</button><button class="btn" data-arch="${esc(w.slug)}" title="Archive this workstream: it leaves the map, the Inbox and Needs you; restore from Archive">Archive</button>${archiveHint(w, open) ? `<button class="chip dim" data-arch="${esc(w.slug)}" title="Nothing open and no activity for a while">archive?</button>` : ''}<button class="btn" id="meetBtn" title="New meeting note for this workstream (QuickAdd in Obsidian)">+ Meeting note</button><span class="chip">${open} open</span>${g.need.length ? `<span class="chip need">${g.need.length} need you</span>` : ''}<span class="chip dim">${esc(w.state)}</span>${idleInfo(w) ? `<span class="chip dim" title="No event on this workstream for a while (sources.md: stale_days)">idle ${idleInfo(w).untracked ? '≥' : ''}${idleInfo(w).days}d</span>` : ''}</div>
+      <div class="wrow">${w.note ? (w.noteMissing ? `<span class="chip late" title="No note with this name in the vault">note “${esc(w.note)}” not found</span>` : `<a class="btn" href="obsidian://open?vault=${encodeURIComponent(S.vault || '')}&file=${encodeURIComponent(w.note)}" title="Open the note this workstream is built on">Open note</a>`) : `<a class="btn" href="obsidian://open?vault=${encodeURIComponent(S.vault || '')}&file=${encodeURIComponent(`${S.dataDir.split('/').slice(-2).join('/')}/workstreams/${w.slug}`)}" title="Edit this workstream's file (its to-dos and text) in Obsidian">Open in Obsidian</a>`}<button class="btn" data-fnow="ws:${esc(w.slug)}" title="Put this workstream in Fazendo on the kanban (or take it out). Also: hover it and press f">${isDoing('ws', w.slug) ? '◎ In Fazendo · remove' : '◎ Fazendo'}</button><button class="btn" data-arch="${esc(w.slug)}" title="Archive this workstream: it leaves the map, the Inbox and Needs you; restore from Archive">Archive</button>${archiveHint(w, open) ? `<button class="chip dim" data-arch="${esc(w.slug)}" title="Nothing open and no activity for a while">archive?</button>` : ''}<button class="btn" id="meetBtn" title="New meeting note for this workstream (QuickAdd in Obsidian)">+ Meeting note</button><span class="chip">${open} open</span>${g.need.length ? `<span class="chip need">${g.need.length} need you</span>` : ''}<span class="chip dim">${esc(w.state)}</span>${idleInfo(w) ? `<span class="chip dim" title="No event on this workstream for a while (sources.md: stale_days)">idle ${idleInfo(w).untracked ? '≥' : ''}${idleInfo(w).days}d</span>` : ''}</div>
       ${bodyHtml(w)}</header>
     ${peopleHtml(w)}
     ${chips('Inside', kids)}${chips('Related', [...rel].map(wsOf).filter(Boolean).sort((a, b) => wsPath(a).localeCompare(wsPath(b))), true)}
@@ -1640,6 +1892,8 @@ function focusView(w) {
     <details class="props" ${propsOpen ? 'open' : ''}><summary>Edit workstream</summary><div class="f">
       <label>Name</label><input id="fName" value="${esc(w.name)}">
       <label>State</label><select id="fState">${['active', 'paused', 'done'].map((s) => opt(s, s, w.state)).join('')}</select>
+      <label>Category</label><select id="fKind">${['', ...KIND_ORDER].map((k) => opt(k, k ? KIND_LABEL[k] : 'auto / guess', (w.kind || '') === k)).join('')}</select>
+      <label>Due</label><input id="fDue" type="date" value="${esc(w.due || '')}">
       <label>Parent</label><select id="fParent">${opt('', '— root —', w.parent || '')}${others.map((x) => opt(x.slug, x.name, w.parent || '')).join('')}</select>
       <label>Related</label><div class="rels">${[...rel].map((r) => `<span class="chip x" data-unrel="${esc(r)}" title="Remove link">${esc(wsOf(r) ? wsPath(wsOf(r)) : r)} ✕</span>`).join('')}
         <input id="fRelAdd" list="relList" placeholder="+ link… (type to search)"><datalist id="relList">${others.filter((x) => !rel.has(x.slug)).map((x) => wsPath(x)).sort((a, b) => a.localeCompare(b)).map((t) => `<option value="${esc(t)}">`).join('')}</datalist></div>
@@ -1744,6 +1998,8 @@ function wireWs() {
   $('#newChild').onclick = () => create(slug);
   $('#fName').onchange = (e) => save(slug, { name: e.target.value });
   $('#fState').onchange = (e) => save(slug, { state: e.target.value });
+  $('#fKind').onchange = (e) => save(slug, { kind: e.target.value });
+  $('#fDue').onchange = (e) => save(slug, { due: e.target.value });
   $('#fParent').onchange = (e) => save(slug, { parent: e.target.value });
   $('#fGh').onchange = (e) => save(slug, { github: e.target.value.split(',') });
   $('#fNote').onchange = (e) => save(slug, { note: e.target.value });
@@ -2383,7 +2639,7 @@ load().then(() => {
   if (h && wsOf(h.split(',').pop())) setFocus(h.split(',').pop());
 });
 
-// ---------- Focus now: drop a card / row / node on the dock button, or hover (or select) and press f ----------
+// ---------- Kanban: drop a card / row / node on the dock button (Fazendo), or hover (or select) and press f ----------
 {
   const btn = document.getElementById('focusBtn');
   const arm = (on) => btn.classList.toggle('droptarget', on);
@@ -2393,23 +2649,23 @@ load().then(() => {
   btn.addEventListener('dragleave', () => btn.classList.remove('over'));
   btn.addEventListener('drop', async (e) => {
     e.preventDefault(); e.stopPropagation(); arm(false); btn.classList.remove('over');
-    const w = e.dataTransfer.getData('application/x-plate-ws');
-    const adds = w ? [['ws', w]] : draggedIds(e).map((id) => ['item', id]);
-    for (const [type, ref] of adds) if (!isDoing(type, ref) && !(await post('/api/doing', { type, ref, on: true }))) break;
-    await load();
-    if (adds.length) toast(`In Focus now: ${(S.doing || []).length}/${S.doingLimit || 4}`);
+    let adds = [];
+    try { const p = JSON.parse(e.dataTransfer.getData('application/x-plate-card')); if (p?.type && p?.ref) adds = [[p.type, p.ref]]; } catch {}
+    if (!adds.length) { const w = e.dataTransfer.getData('application/x-plate-ws'); adds = w ? [['ws', w]] : draggedIds(e).map((id) => ['item', id]); }
+    for (const [type, ref] of adds) if (!(await moveCard(type, ref, 'doing'))) break;
+    if (adds.length) toast(`Fazendo: ${(S.doing || []).length}/${S.doingLimit || 4}`);
   });
   let hov = null;
   document.addEventListener('mouseover', (e) => { hov = e.target.closest?.('[data-pin]') || null; });
+  const inDoing = (type, ref) => isDoing(type, ref) || (S.kanban || []).some((c) => c.type === type && c.ref === ref && c.col === 'doing');
   document.addEventListener('keydown', async (e) => {
     if (e.key !== 'f' || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input, select, textarea, [contenteditable]')) return;
     const sel = view === 'ws' && panelOpen && tsel.size ? [...tsel].map((id) => ['item', id]) : null;
     const targets = sel || (hov?.dataset.pin ? [[hov.dataset.pin.split(':')[0], hov.dataset.pin.split(':').slice(1).join(':')]] : []);
     if (!targets.length) return;
     e.preventDefault();
-    const turnOn = !targets.every(([t, r]) => isDoing(t, r));
-    for (const [type, ref] of targets) if (isDoing(type, ref) !== turnOn && !(await post('/api/doing', { type, ref, on: turnOn }))) break;
-    await load();
+    const turnOn = !targets.every(([t, r]) => inDoing(t, r));
+    for (const [type, ref] of targets) if (inDoing(type, ref) !== turnOn && !(await moveCard(type, ref, turnOn ? 'doing' : 'all'))) break;
   });
 }
 </script>

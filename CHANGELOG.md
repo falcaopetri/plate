@@ -6,6 +6,13 @@ Newest first. Each entry has a number; **Setup** lists what a machine that alrea
 Applying entries after a pull: see "After every pull" in `AGENTS.md`. The last number applied on a machine is kept in the
 gitignored file `.plate-changelog-seen` at the repo root.
 
+## 19 — 2026-12-07: Kanban replaces Focus now; workstream `kind`/`due`
+
+- The **Focus now** view is now **Kanban**: columns **Tudo** (collapsed tree you pull from), **Próximo**, **Fazendo**, **Esperando** and **Feito**. Only cards you pull are on the board; needs-you never moves a card by itself. **Fazendo** is still `doing.json` (slots, notes, `doing_limit`); when it is full the card goes to **Próximo** instead of being refused. A child pulled while its parent workstream is doing rides inside it without another slot. **Feito** shows completions from the last `done_days`; older ones leave the board but are not deleted.
+- **Priority** is time bands only (overdue / today / ≤7 days / needs-you-without-a-date / no rush); time-sensitive means due within 7 days (overdue included) or someone waiting on you (review, comment, session).
+- Workstreams get two frontmatter fields: `kind` (`area|project|task|resource|archive`; empty = guessed — a direct child of "On my plate" is an area) and `due` (`YYYY-MM-DD`; empty shows the nearest deadline below, marked derived). Change `kind` by right-click → Category, the card panel, or dragging onto the category bar; pulled cards persist in `<data>/kanban.json`.
+- **Setup:** restart the server. No `sources.md` keys.
+
 ## 18 — 2026-11-29: ignore folders, name-matched session routing
 
 - **`session_ignore`** (list, ⚙ Claude Code; default `/tmp, /private/tmp`): Claude/Devin sessions under these folders are not listed (existing ones go away on the next sync).

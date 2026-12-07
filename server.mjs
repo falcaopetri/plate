@@ -12,6 +12,7 @@ import { herdrOn, openSession, createSessionInHerdr } from './lib/herdr.mjs';
 import { log, tail } from './lib/log.mjs';
 import { ping as pagePing, bye as pageBye, startAutoquit } from './lib/autoquit.mjs';
 import { check as lanCheck, whyDenied, isLocal, lanToken, lanUrls, COOKIE } from './lib/lan.mjs';
+import { kanbanMove, kanbanNote, readKanban } from './lib/kanban.mjs';
 import { readRequests, addRequest, toggleRequest, saveRequestImage, readRequestImage, DATA_DIR, readItems, writeItems, readWorkstreams, readTop3, readTop3Prev, setTop3, readDoing, setDoing, doingLimit, setTaskDone, setTodoistDone, archivePreview, archiveWorkstream, restoreWorkstream, readEvents, eventDay, eventsBetween, activitySummary, readSources, appendEvent, needsYou, today, readSettings, patchSources, createWorkstream, workstreamFromNote, searchNotes, vaultRoot, updateWorkstream, addManualItem, removeManualItem, addGithubItem, findByUrl, teamsDeepLink, setTodo, addTodo, patchItem, applyRules, readContacts, createPerson, patchPerson, saveAttachment, createTask, tasknotesDir, BadRequest } from './lib/store.mjs';
 
 const PORT = Number(process.env.PORT) || 4173;
@@ -63,7 +64,7 @@ async function handle(req, res, url) {
       const meeting = src.meeting_quickadd ? { choice: src.meeting_quickadd, vault: src.obsidian_vault || null, values: src.meeting_values } : null;
       const workstreams = wsAll.filter((w) => w.state !== 'archived');
       const archived = wsAll.filter((w) => w.state === 'archived').map((w) => ({ slug: w.slug, name: w.name, parent: w.parent, archivedAt: w.archivedAt, archivedWith: w.archivedWith, items: allItems.filter((i) => i.workstream === w.slug && i.state !== 'done').length }));
-      return json(res, 200, { herdr: herdrOn(), dataDir: DATA_DIR, vault: src.obsidian_vault || path.basename(vaultRoot()), today: t, workstreams, canTask: tasknotesDir() !== null, contacts: readContacts(workstreams.flatMap((w) => w.people)), items, events, top3: readTop3(t), doing: readDoing(), doingLimit: doingLimit(), archived, jobs: enabledJobs(), archiveDays: Number(src.archive_after_days) || 14, targetWarnDays: src.target_warn_days === undefined || src.target_warn_days === '' ? 7 : Number(src.target_warn_days) || 0, todoistLink: src.todoist_link === 'web' ? 'web' : 'app', top3Prev: readTop3Prev(t), activity: activitySummary(log), staleDays: Number(src.stale_days) || 3, doneDays: Number(src.done_days) || 7, people: src.people, meeting, setup: setupPending(), setupAgent: src.setup_agent === 'devin' ? 'devin' : 'claude', collect: status, runs, busy, devinModel: src.devin_review_model || null });
+      return json(res, 200, { herdr: herdrOn(), dataDir: DATA_DIR, vault: src.obsidian_vault || path.basename(vaultRoot()), today: t, workstreams, canTask: tasknotesDir() !== null, contacts: readContacts(workstreams.flatMap((w) => w.people)), items, events, top3: readTop3(t), doing: readDoing(), doingLimit: doingLimit(), kanban: readKanban(), archived, jobs: enabledJobs(), archiveDays: Number(src.archive_after_days) || 14, targetWarnDays: src.target_warn_days === undefined || src.target_warn_days === '' ? 7 : Number(src.target_warn_days) || 0, todoistLink: src.todoist_link === 'web' ? 'web' : 'app', top3Prev: readTop3Prev(t), activity: activitySummary(log), staleDays: Number(src.stale_days) || 3, doneDays: Number(src.done_days) || 7, people: src.people, meeting, setup: setupPending(), setupAgent: src.setup_agent === 'devin' ? 'devin' : 'claude', collect: status, runs, busy, devinModel: src.devin_review_model || null });
     }
     if (url.pathname === '/api/events') {
       // one local day (`day`) or a window (`from`..`to`, inclusive) of the event log, for Today mode's replay + the days that have any
@@ -111,6 +112,15 @@ async function handle(req, res, url) {
       // body: {type, ref, on} adds or removes a slot; {type, ref, note} sets its "where I stopped" line; answers the list
       const { type, ref, on = true, note } = JSON.parse(await readBody(req));
       return json(res, 200, { doing: setDoing(type, ref, !!on, note) });
+    }
+    if (url.pathname === '/api/kanban' && req.method === 'POST') {
+      // body: {type, ref, col: next|waiting|done|doing|all, note?}; doing falls back to next when the slots are full
+      const { type, ref, col, note } = JSON.parse(await readBody(req));
+      return json(res, 200, kanbanMove(type, ref, col, note));
+    }
+    if (url.pathname === '/api/kanban/note' && req.method === 'POST') {
+      const { type, ref, note } = JSON.parse(await readBody(req));
+      return json(res, 200, kanbanNote(type, ref, note));
     }
     if (url.pathname === '/api/tasks/done' && req.method === 'POST') { const b = JSON.parse(await readBody(req)); return json(res, 200, { item: setTaskDone(b.id, b.done !== false) }); }
     if (url.pathname === '/api/todoist/done' && req.method === 'POST') { const b = JSON.parse(await readBody(req)); return json(res, 200, { item: await setTodoistDone(b.id, b.done !== false) }); }
