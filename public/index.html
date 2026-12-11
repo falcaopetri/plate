@@ -1592,9 +1592,12 @@ function devinSessionId(href) {
 // Every devin:// open goes through here (link clicks, the Top 3 strip, the bell, toasts), not only through an <a>:
 // herdr: on -> focus (or open) its tab in Herdr; any failure, or herdr off = the Devin link itself (Devin Desktop).
 async function openDevin(href) {
-  const id = devinSessionId(href);
-  let r = null; if (S.herdr && id) { try { r = await post('/api/session/open', { id }); } catch {} }
+  let id = null; try { id = devinSessionId(href); } catch {}
+  let r = null, err = null;
+  if (S.herdr && id) { try { r = await post('/api/session/open', { id }); } catch (e) { err = e.message; } }
   if (r?.opened) return void toast(`${r.how === 'focused' ? 'Focused' : 'Opened'} in Herdr: ${r.space} › ${r.tab}`);
+  // Herdr was asked and failed: say so, then still hand the link to Devin (the old behaviour; whether to drop it is open)
+  if (r?.error || err) toastErr(`Herdr could not open the session: ${r?.error || err}`);
   location.href = href;
 }
 document.addEventListener('click', (e) => {

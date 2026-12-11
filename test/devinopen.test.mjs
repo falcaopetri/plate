@@ -16,11 +16,11 @@ const src = [
   cut('const openExt = (u) =>', '\n'),
 ].join('\n');
 
-function harness({ herdr = true, opened = true } = {}) {
-  const calls = { post: [], toast: [], href: null };
+function harness({ herdr = true, opened = true, error } = {}) {
+  const calls = { post: [], toast: [], err: [], href: null };
   const sandbox = {
-    S: { herdr }, atob, URL, toast: (m) => calls.toast.push(m),
-    post: async (u, b) => { calls.post.push([u, b]); return opened ? { opened: true, how: 'opened', space: 'Finanças', tab: 'Session' } : { opened: false }; },
+    S: { herdr }, atob, URL, toast: (m) => calls.toast.push(m), toastErr: (m) => calls.err.push(m),
+    post: async (u, b) => { calls.post.push([u, b]); if (error) return { opened: false, error }; return opened ? { opened: true, how: 'opened', space: 'Finanças', tab: 'Session' } : { opened: false }; },
     location: { set href(v) { calls.href = v; } }, window: { open: (u) => { calls.windowOpen = u; } },
     ext: (u) => u,
   };
@@ -49,6 +49,19 @@ test('openDevin falls back to the Devin link when Herdr cannot open it', async (
   const { calls, ctx } = harness({ opened: false });
   await vm.runInContext(`openDevin(${JSON.stringify(acp)})`, ctx);
   assert.equal(calls.href, acp);
+});
+
+test('a Herdr error is shown, and the link still goes to Devin', async () => {
+  const { calls, ctx } = harness({ error: 'herdr-app not found' });
+  await vm.runInContext(`openDevin(${JSON.stringify(acp)})`, ctx);
+  assert.match(calls.err[0], /herdr-app not found/);
+  assert.equal(calls.href, acp);
+});
+
+test('a malformed devin:// link does not throw: it goes to Devin as before', async () => {
+  const { calls, ctx } = harness();
+  await vm.runInContext('openDevin("devin://[bad")', ctx);
+  assert.equal(calls.href, 'devin://[bad');
 });
 
 test('herdr off: openDevin goes straight to the Devin link, no Herdr call', async () => {
