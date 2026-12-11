@@ -640,7 +640,7 @@ async function startSetup() {
   for (let n = 0; n < 40; n++) {
     await new Promise((ok) => setTimeout(ok, 1500)); await load();
     const run = S.runs?.setup, it = run?.session && S.items.find((x) => x.id === run.session);
-    if (it && SAFE_URL.test(it.url || '')) return void toast('Devin session ready', () => window.open(it.url), 'Open');
+    if (it && SAFE_URL.test(it.url || '')) return void toast('Devin session ready', () => openExt(it.url), 'Open');
     if (run?.state === 'failed') return toastErr(`Devin setup failed: ${run.msg}`);
   }
   toastErr('Devin did not create the session in time; see the Log tab');
@@ -1578,7 +1578,7 @@ document.addEventListener('keydown', (e) => {
 // ---------- workstream focus: click a node → full-area view of that one workstream ----------
 // Todoist task links open the desktop app (todoist://task?id=…) unless sources.md says `todoist_link: web`
 const ext = (u) => { if (S.todoistLink !== 'web') { const m = String(u || '').match(/^https:\/\/app\.todoist\.com\/app\/task\/(?:[^/?#]*-)?([^/?#-]+)/i); if (m) return `todoist://task?id=${m[1]}`; } return u; };
-const openExt = (u) => { u = ext(u); if (/^https?:/i.test(u)) window.open(u, '_blank', 'noopener'); else location.href = u; };
+const openExt = (u) => { u = ext(u); if (/^https?:/i.test(u)) window.open(u, '_blank', 'noopener'); else if (/^devin:/i.test(u)) openDevin(u); else location.href = u; };
 const tgt = (u) => (/^https?:/i.test(ext(u || '')) ? ' target="_blank" rel="noopener"' : '');
 const SAFE_URL = /^(https?|msteams|devin|obsidian|todoist):\/\//i; // only link-out schemes become hrefs (devin:// opens the session in Devin Desktop)
 // The Devin session id of a devin:// link: the acp form carries it as ?sessionId=, the shell form (Desktop 3.11+, devin_link: shell)
@@ -1589,14 +1589,21 @@ function devinSessionId(href) {
   const b = (u.pathname.split('/').pop() || '').replace(/-/g, '+').replace(/_/g, '/');
   try { const m = decodeURIComponent(atob(b + '='.repeat((4 - b.length % 4) % 4))).match(/devin-cli\/([^/?#\s]+)/); return m ? m[1] : null; } catch { return null; }
 }
-// herdr: on -> a click on a Devin session link focuses (or opens) its tab in Herdr instead of devin:// (Devin Desktop); any failure = the normal link
-document.addEventListener('click', async (e) => {
-  const a = e.target.closest?.('a[href^="devin://"]'); if (!a || !S.herdr || e.metaKey || e.ctrlKey || e.shiftKey) return;
-  const id = devinSessionId(a.getAttribute('href')); if (!id) return;
-  e.preventDefault(); e.stopPropagation();
-  let r = null; try { r = await post('/api/session/open', { id }); } catch {}
+// Every devin:// open goes through here (link clicks, the Top 3 strip, the bell, toasts), not only through an <a>:
+// herdr: on -> focus (or open) its tab in Herdr; any failure, or herdr off = the Devin link itself (Devin Desktop).
+async function openDevin(href) {
+  let id = null; try { id = devinSessionId(href); } catch {}
+  let r = null, err = null;
+  if (S.herdr && id) { try { r = await post('/api/session/open', { id }); } catch (e) { err = e.message; } }
   if (r?.opened) return void toast(`${r.how === 'focused' ? 'Focused' : 'Opened'} in Herdr: ${r.space} › ${r.tab}`);
-  location.href = a.getAttribute('href');
+  // Herdr was asked and failed: say so, then still hand the link to Devin (the old behaviour; whether to drop it is open)
+  if (r?.error || err) toastErr(`Herdr could not open the session: ${r?.error || err}`);
+  location.href = href;
+}
+document.addEventListener('click', (e) => {
+  const a = e.target.closest?.('a[href^="devin://"]'); if (!a || !S.herdr || e.metaKey || e.ctrlKey || e.shiftKey) return;
+  if (!devinSessionId(a.getAttribute('href'))) return;
+  e.preventDefault(); e.stopPropagation(); openDevin(a.getAttribute('href'));
 }, true);
 const MANUAL = ['teams', 'link', 'note', 'ghref'];
 let focus = null, propsOpen = false, enter = false; // focus = slug of the workstream in full view
