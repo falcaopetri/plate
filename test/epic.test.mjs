@@ -15,14 +15,14 @@ const ghref = (id, url, extra = {}) => ({ id, source: 'ghref', kind: url.include
 // what the stub returns for `resource(url:)`: the node the GraphQL fragments would give (parent chain / closing issues)
 const issueNode = (url, parent = null) => ({ id: `I_${url.split('/').pop()}`, url, number: Number(url.split('/').pop()), title: url, state: 'OPEN', repository: { nameWithOwner: 'o/r' }, parent });
 
-function setup({ anchors = ['issue:o/r#5'], items = [], known = {} }) {
+function setup({ anchors = ['issue:o/r#5'], items = [], known = {}, ...fx }) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'plate-epic-'));
   fs.mkdirSync(path.join(dir, 'workstreams'));
   fs.writeFileSync(path.join(dir, 'workstreams/epic.md'), `---\nname: Epic\nstate: active\nparent:\ngithub: [${anchors.map((a) => JSON.stringify(a)).join(', ')}]\n---\n`);
   fs.writeFileSync(path.join(dir, 'sources.md'), '---\n---\n');
   fs.writeFileSync(path.join(dir, 'items.jsonl'), items.map((i) => JSON.stringify(i)).join('\n') + (items.length ? '\n' : ''));
   fs.writeFileSync(path.join(dir, 'events.jsonl'), '');
-  fs.writeFileSync(path.join(dir, 'fx.json'), JSON.stringify({ known }));
+  fs.writeFileSync(path.join(dir, 'fx.json'), JSON.stringify({ known, ...fx }));
   process.env.PLATE_DATA_DIR = dir;
   process.env.PLATE_GH_BIN = path.join(root, 'test/gh-stub.mjs');
   process.env.STUB_GH = path.join(dir, 'fx.json');
@@ -78,6 +78,31 @@ test('checked items are not re-fetched for a day; a new epic anchor re-checks th
   const items = read(dir); delete items[0].workstream; fs.writeFileSync(path.join(dir, 'items.jsonl'), items.map((i) => JSON.stringify(i)).join('\n') + '\n');
   await store.applyRules();
   assert.equal(ghCalls(dir), 1);
+});
+
+test('gh exits non-zero on a partial error: the data on stdout is still used', async () => {
+  const dir = setup({
+    items: [ghref('i1', U(9)), ghref('i2', U(8))],
+    known: { [U(9)]: issueNode(U(9), { url: EPIC }), [U(8)]: issueNode(U(8), { url: 'https://github.com/o/r/issues/4' }) },
+    partialError: true,
+  });
+  const store = await freshStore();
+  assert.equal(await store.applyRules(), 1, 'the resolvable item still routes');
+  const by = Object.fromEntries(read(dir).map((i) => [i.id, i.workstream]));
+  assert.equal(by.i1, 'epic');
+  assert.equal(by.i2, null);
+  assert.ok(read(dir).every((i) => i.epicChecked), 'both stamped checked despite the non-zero exit');
+});
+
+test('a gh failure routes nothing, stamps nothing, and backs off for 5 minutes', async () => {
+  const dir = setup({ items: [ghref('i1', U(9))], known: {}, fail: true });
+  const store = await freshStore();
+  assert.equal(await store.applyRules(), 0);
+  assert.equal(read(dir)[0].workstream, null);
+  assert.equal(read(dir)[0].epicChecked, undefined, 'not stamped: retried after the backoff');
+  assert.equal(ghCalls(dir), 1);
+  await store.applyRules();
+  assert.equal(ghCalls(dir), 1, 'backoff: no second gh call within 5 minutes');
 });
 
 test('no issue: anchors means no gh call at all', async () => {

@@ -45,12 +45,15 @@ test('a session anchored to a merged or closed ticket leaves Needs you by itself
   assert.ok(!store.needsYou(sess({ anchor: url, lastActivity: daysAgo(0) }), undefined, ctx), 'closed PR');
   byUrl.set(url, pr({ state: 'open' }));
   assert.ok(store.needsYou(sess({ anchor: url, lastActivity: daysAgo(0) }), undefined, ctx), 'open PR still asks');
+  assert.ok(!store.needsYou(sess({ anchor: url, lastActivity: daysAgo(0) }), undefined, { ...ctx, byUrl: new Map([[url, pr({ state: 'gone' })]]) }), 'gone ticket counts as finished (a merged PR left every source)');
   assert.ok(store.needsYou(sess({ anchor: 'https://github.com/o/r/pull/9', lastActivity: daysAgo(0) }), undefined, ctx), 'unknown anchor keeps asking');
+  // a board Status is free text: only the collector's own done words count, not e.g. "Not closed"
+  const odd = new Map([[url, pr({ state: 'open', status: 'Not closed' })]]);
+  assert.ok(store.needsYou(sess({ anchor: url, lastActivity: daysAgo(0) }), undefined, { ...ctx, byUrl: odd }), 'free-text Status does not finish it');
 });
 
 test('upsert stamps waitingSince on the way into waiting and clears it on the way out', () => {
-  const items = [];
-  const run = (state) => upsert('session', [{ id: 's:x', source: 'session', kind: 'session', title: 'x', state, tool: 'devin' }], { owns: () => true });
+  const run = (state, extra = {}) => upsert('session', [{ id: 's:x', source: 'session', kind: 'session', title: 'x', state, tool: 'devin', ...extra }], { owns: () => true });
   run('idle');
   let it = store.readItems().find((i) => i.id === 's:x');
   assert.equal(it.waitingSince, undefined);
@@ -62,4 +65,13 @@ test('upsert stamps waitingSince on the way into waiting and clears it on the wa
   assert.equal(store.readItems().find((i) => i.id === 's:x').waitingSince, first);
   run('idle');
   assert.equal(store.readItems().find((i) => i.id === 's:x').waitingSince, undefined, 'cleared');
+});
+
+test('a session first collected already waiting gets waitingSince from its lastActivity (or now)', () => {
+  const old = daysAgo(10);
+  upsert('session', [{ id: 's:y', source: 'session', kind: 'session', title: 'y', state: 'waiting', tool: 'devin', lastActivity: old }], { owns: () => true });
+  const it = store.readItems().find((i) => i.id === 's:y');
+  assert.equal(it.waitingSince, old, 'stamped with the session\'s own last activity, so a long-waiting one is already stale');
+  upsert('session', [{ id: 's:z', source: 'session', kind: 'session', title: 'z', state: 'waiting', tool: 'claude' }], { owns: () => true });
+  assert.ok(store.readItems().find((i) => i.id === 's:z').waitingSince, 'no lastActivity: stamped now');
 });

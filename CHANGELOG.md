@@ -8,7 +8,7 @@ gitignored file `.plate-changelog-seen` at the repo root.
 
 ## 21 — 2026-12-15: stale waiting sessions and finished-ticket runs leave Needs you
 
-- A session (Devin, Claude, sessions dump) waiting on you longer than **`waiting_days`** (new ⚙ Sessions setting, default 7) stops counting in **Needs you**; it stays in its workstream. The collectors stamp `waitingSince` when a session enters `waiting` (older items fall back to `lastActivity`/`updated`/`created`).
+- A session (Devin, Claude, sessions dump) waiting on you longer than **`waiting_days`** (new ⚙ Sessions setting, default 7) stops counting in **Needs you**; it stays in its workstream. `waitingSince` is stamped when a session is waiting — on the transition, or at first sight with its own `lastActivity` (older items fall back to `lastActivity`/`updated`/`created`).
 - A session anchored to a ticket that is already merged, closed or gone — a finished review or "O que falta?" run — leaves Needs you by itself.
 - **Setup:** optional — set `waiting_days` in `sources.md` (or ⚙) to taste. Restart the server.
 
