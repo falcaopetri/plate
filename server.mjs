@@ -144,7 +144,7 @@ async function handle(req, res, url) {
       const { id, ...patch } = JSON.parse(await readBody(req)); // alias / label / snoozedUntil on any item
       return json(res, 200, { ok: true, item: patchItem(id, patch) });
     }
-    if (url.pathname === '/api/rules/apply' && req.method === 'POST') return json(res, 200, { ok: true, routed: applyRules() });
+    if (url.pathname === '/api/rules/apply' && req.method === 'POST') return json(res, 200, { ok: true, routed: await applyRules() });
     // Click on a session (herdr: on): focus its Herdr tab, else open a new one that resumes it. {opened: false} = the page opens its own link.
     if (url.pathname === '/api/session/open' && req.method === 'POST') {
       const b = JSON.parse(await readBody(req)), it = readItems().find((x) => x.id === `session:${b.id}`);
@@ -244,7 +244,7 @@ async function handle(req, res, url) {
       updateWorkstream(slug, patch);
       // new anchors claim matching Inbox items now, and a `repo:` anchor starts pulling that repo's open issues/PRs
       if ('github' in patch) setTimeout(() => collectNow(['github']).then(() => withLock(() => applyRules(), 'rules')).catch(() => {}), 0);
-      return json(res, 200, { ok: true, routed: 'github' in patch ? applyRules() : 0 });
+      return json(res, 200, { ok: true, routed: 'github' in patch ? await applyRules() : 0 });
     }
     const file = path.join(pub, url.pathname === '/' ? 'index.html' : path.normalize(url.pathname).replace(/^(\.\.[/\\])+/, ''));
     if (!file.startsWith(pub) || !fs.existsSync(file)) { res.writeHead(404); return res.end('not found'); }

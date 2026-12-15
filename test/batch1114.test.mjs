@@ -18,8 +18,8 @@ fs.writeFileSync(path.join(dir, 'data/items.jsonl'), [
 ].map((x) => JSON.stringify(x)).join('\n') + '\n');
 const store = await import('../lib/store.mjs');
 
-test('session_routes: folder prefix and worktree repo name route sessions; unknown slug or sibling folder do not', () => {
-  assert.equal(store.applyRules(), 2);
+test('session_routes: folder prefix and worktree repo name route sessions; unknown slug or sibling folder do not', async () => {
+  assert.equal(await store.applyRules(), 2);
   const by = Object.fromEntries(store.readItems().map((i) => [i.id, i.workstream]));
   assert.equal(by.s1, 'otw'); assert.equal(by.s2, 'otw'); assert.equal(by.s3, null); assert.equal(by.s4, null);
 });

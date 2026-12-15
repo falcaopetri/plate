@@ -25,18 +25,14 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { upsert } from '../lib/upsert.mjs';
-import { readWorkstreams, readItems, writeItems, readSources, repoAnchors } from '../lib/store.mjs';
+import { readWorkstreams, readItems, writeItems, readSources, repoAnchors, epicAnchors } from '../lib/store.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (n) => { const i = process.argv.indexOf(`--${n}`); return i > 0 ? process.argv[i + 1] : null; };
 
-// `owner/repo#N`, `issue:` prefix or a full url -> canonical issue url
-const issueUrl = (s) => {
-  const m = String(s).replace(/^issue:/, '').match(/^(?:https:\/\/github\.com\/)?([\w.-]+\/[\w.-]+)(?:#|\/issues\/)(\d+)/);
-  return m ? `https://github.com/${m[1]}/issues/${m[2]}` : null;
-};
-const epicWs = new Map(), wsAll = readWorkstreams(), repoWs = repoAnchors(wsAll); // repoWs: lowercase owner/name -> slug
-for (const w of wsAll) for (const a of w.github) if (typeof a === 'string' && a.startsWith('issue:') && issueUrl(a)) epicWs.set(issueUrl(a), w.slug);
+// `owner/repo#N`, `issue:` prefix or a full url -> canonical issue url (lib/store.mjs issueAnchorUrl)
+const wsAll = readWorkstreams(), repoWs = repoAnchors(wsAll); // repoWs: lowercase owner/name -> slug
+const epicWs = epicAnchors(wsAll); // canonical issue url -> slug; archived workstreams claim nothing
 
 // ---------- live: GraphQL ----------
 const PARENTS = 'parent { url parent { url parent { url parent { url } } } }'; // 4 levels of epics
