@@ -6,6 +6,18 @@ Newest first. Each entry has a number; **Setup** lists what a machine that alrea
 Applying entries after a pull: see "After every pull" in `AGENTS.md`. The last number applied on a machine is kept in the
 gitignored file `.plate-changelog-seen` at the repo root.
 
+## 21 — 2026-12-15: stale waiting sessions and finished-ticket runs leave Needs you
+
+- A session (Devin, Claude, sessions dump) waiting on you longer than **`waiting_days`** (new ⚙ Sessions setting, default 7) stops counting in **Needs you**; it stays in its workstream. The collectors stamp `waitingSince` when a session enters `waiting` (older items fall back to `lastActivity`/`updated`/`created`).
+- A session anchored to a ticket that is already merged, closed or gone — a finished review or "O que falta?" run — leaves Needs you by itself.
+- **Setup:** optional — set `waiting_days` in `sources.md` (or ⚙) to taste. Restart the server.
+
+## 20 — 2026-12-15: `issue:` epic anchors apply to Inbox items too
+
+- Workstreams anchored to an epic (`issue:<owner/repo>#<N>`) now also claim Inbox items whose live parent chain reaches that epic — pasted `ghref` tickets and my-tickets finds that were already here, not only items collected after the anchor existed. Same rules as at collection: the epic wins over `repo:` anchors, a PR routes via the issues it closes, closed/merged items route too. Lookups are batched `gh api graphql` calls, each item re-checked at most once a day per anchor set.
+- Archived workstreams no longer claim `issue:` epics (they already didn't claim `repo:` anchors).
+- **Setup:** restart the server.
+
 ## 19 — 2026-12-07: Kanban replaces Focus now; workstream `kind`/`due`
 
 - The **Focus now** view is now **Kanban**: columns **Tudo** (collapsed tree you pull from), **Próximo**, **Fazendo**, **Esperando** and **Feito**. Only cards you pull are on the board; needs-you never moves a card by itself. **Fazendo** is still `doing.json` (slots, notes, `doing_limit`); when it is full the card goes to **Próximo** instead of being refused. A child pulled while its parent workstream is doing rides inside it without another slot. **Feito** shows completions from the last `done_days`; older ones leave the board but are not deleted.

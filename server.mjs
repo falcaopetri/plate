@@ -13,7 +13,7 @@ import { log, tail } from './lib/log.mjs';
 import { ping as pagePing, bye as pageBye, startAutoquit } from './lib/autoquit.mjs';
 import { check as lanCheck, whyDenied, isLocal, lanToken, lanUrls, COOKIE } from './lib/lan.mjs';
 import { kanbanMove, kanbanNote, readKanban } from './lib/kanban.mjs';
-import { readRequests, addRequest, toggleRequest, saveRequestImage, readRequestImage, DATA_DIR, readItems, writeItems, readWorkstreams, readTop3, readTop3Prev, setTop3, readDoing, setDoing, doingLimit, setTaskDone, setTodoistDone, archivePreview, archiveWorkstream, restoreWorkstream, readEvents, eventDay, eventsBetween, activitySummary, readSources, appendEvent, needsYou, today, readSettings, patchSources, createWorkstream, workstreamFromNote, searchNotes, vaultRoot, updateWorkstream, addManualItem, removeManualItem, addGithubItem, findByUrl, teamsDeepLink, setTodo, addTodo, patchItem, applyRules, readContacts, createPerson, patchPerson, saveAttachment, createTask, tasknotesDir, BadRequest } from './lib/store.mjs';
+import { readRequests, addRequest, toggleRequest, saveRequestImage, readRequestImage, DATA_DIR, readItems, writeItems, readWorkstreams, readTop3, readTop3Prev, setTop3, readDoing, setDoing, doingLimit, setTaskDone, setTodoistDone, archivePreview, archiveWorkstream, restoreWorkstream, readEvents, eventDay, eventsBetween, activitySummary, readSources, appendEvent, needsYou, waitingDays, canonUrl, today, readSettings, patchSources, createWorkstream, workstreamFromNote, searchNotes, vaultRoot, updateWorkstream, addManualItem, removeManualItem, addGithubItem, findByUrl, teamsDeepLink, setTodo, addTodo, patchItem, applyRules, readContacts, createPerson, patchPerson, saveAttachment, createTask, tasknotesDir, BadRequest } from './lib/store.mjs';
 
 const PORT = Number(process.env.PORT) || 4173;
 const LAN = readSources().lan === 'on'; // read at startup: changing it needs a restart
@@ -57,8 +57,9 @@ async function handle(req, res, url) {
     if (url.pathname === '/api/state') {
       const t = today();
       const wsAll = readWorkstreams(), quiet = new Set(wsAll.filter((w) => w.state !== 'active').map((w) => w.slug)), hidden = new Set(wsAll.filter((w) => w.state === 'archived').map((w) => w.slug));
-      const allItems = readItems().filter((i) => i.state !== 'gone');
-      const items = allItems.filter((i) => !hidden.has(i.workstream)).map((i) => ({ ...i, needsYou: needsYou(i, t) && !quiet.has(i.workstream) }));
+      const all = readItems(), allItems = all.filter((i) => i.state !== 'gone');
+      const byUrl = new Map(all.filter((i) => i.url).map((i) => [canonUrl(i.url), i])); // needsYou: a session's anchor -> its ticket (gone ones too: a merged PR that left the board still counts as finished)
+      const items = allItems.filter((i) => !hidden.has(i.workstream)).map((i) => ({ ...i, needsYou: needsYou(i, t, { byUrl, waitingDays: waitingDays() }) && !quiet.has(i.workstream) }));
       // events: today's (local date), for the mindmap's Today mode; people: login -> e-mail for Teams chats
       const log = readEvents(), events = eventsBetween(log, t, t), src = readSources();
       const meeting = src.meeting_quickadd ? { choice: src.meeting_quickadd, vault: src.obsidian_vault || null, values: src.meeting_values } : null;

@@ -45,7 +45,7 @@ test('current format: archivedSessions array of acp refs -> done, no turn, not n
   process.env.PLATE_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'plate-devin-store-'));
   const { needsYou } = await import('../lib/store.mjs');
   assert.ok(!needsYou(by[A]));
-  assert.ok(needsYou(by[B]));
+  assert.ok(needsYou(by[B], undefined, { waitingDays: 0 })); // fixture sessions are from 2023: aging off, this test is about archiving
 });
 
 test('legacy format: localSessionAnnotations still recognized (archived and done)', () => {
