@@ -144,6 +144,16 @@ test('epic anchor matching is case-insensitive', async () => {
   assert.equal(read(dir)[0].workstream, 'epic');
 });
 
+test('an explicit empty result (lookup failed or skipped) never calls gh under the lock', async () => {
+  const dir = setup({ items: [ghref('i1', U(9))], known: { [U(9)]: issueNode(U(9), { url: EPIC }) } });
+  const store = await freshStore();
+  for (const e of [store.EPIC_NONE, null]) {
+    assert.equal(await store.applyRules(e), 0);
+    assert.equal(read(dir)[0].workstream, null);
+  }
+  assert.equal(ghCalls(dir), 0);
+});
+
 test('no issue: anchors means no gh call at all', async () => {
   const dir = setup({ anchors: ['repo:o/r'], items: [ghref('i1', U(9))], known: { [U(9)]: issueNode(U(9), { url: EPIC }) } });
   const store = await freshStore();
