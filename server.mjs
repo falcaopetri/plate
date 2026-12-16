@@ -13,7 +13,7 @@ import { log, tail } from './lib/log.mjs';
 import { ping as pagePing, bye as pageBye, startAutoquit } from './lib/autoquit.mjs';
 import { check as lanCheck, whyDenied, isLocal, lanToken, lanUrls, COOKIE } from './lib/lan.mjs';
 import { kanbanMove, kanbanNote, readKanban } from './lib/kanban.mjs';
-import { readRequests, addRequest, toggleRequest, saveRequestImage, readRequestImage, DATA_DIR, readItems, writeItems, readWorkstreams, readTop3, readTop3Prev, setTop3, readDoing, setDoing, doingLimit, setTaskDone, setTodoistDone, archivePreview, archiveWorkstream, restoreWorkstream, readEvents, eventDay, eventsBetween, activitySummary, readSources, appendEvent, needsYou, waitingDays, canonUrl, today, readSettings, patchSources, createWorkstream, workstreamFromNote, searchNotes, vaultRoot, updateWorkstream, addManualItem, removeManualItem, addGithubItem, findByUrl, teamsDeepLink, setTodo, addTodo, patchItem, applyRules, readContacts, createPerson, patchPerson, saveAttachment, createTask, tasknotesDir, BadRequest } from './lib/store.mjs';
+import { readRequests, addRequest, toggleRequest, saveRequestImage, readRequestImage, DATA_DIR, readItems, writeItems, readWorkstreams, readTop3, readTop3Prev, setTop3, readDoing, setDoing, doingLimit, setTaskDone, setTodoistDone, archivePreview, archiveWorkstream, restoreWorkstream, readEvents, eventDay, eventsBetween, activitySummary, readSources, appendEvent, needsYou, waitingDays, canonUrl, today, readSettings, patchSources, createWorkstream, workstreamFromNote, searchNotes, vaultRoot, updateWorkstream, addManualItem, removeManualItem, addGithubItem, findByUrl, teamsDeepLink, setTodo, addTodo, patchItem, applyRules, lookupEpicRoutes, readContacts, createPerson, patchPerson, saveAttachment, createTask, tasknotesDir, BadRequest } from './lib/store.mjs';
 
 const PORT = Number(process.env.PORT) || 4173;
 const LAN = readSources().lan === 'on'; // read at startup: changing it needs a restart
@@ -58,7 +58,8 @@ async function handle(req, res, url) {
       const t = today();
       const wsAll = readWorkstreams(), quiet = new Set(wsAll.filter((w) => w.state !== 'active').map((w) => w.slug)), hidden = new Set(wsAll.filter((w) => w.state === 'archived').map((w) => w.slug));
       const all = readItems(), allItems = all.filter((i) => i.state !== 'gone');
-      const byUrl = new Map(all.filter((i) => i.url).map((i) => [canonUrl(i.url), i])); // needsYou: a session's anchor -> its ticket (gone ones too: a merged PR that left the board still counts as finished)
+      const byUrl = new Map(); // needsYou: a session's anchor -> its ticket (gone ones too: a merged PR that left the board still counts as finished; a live item wins over a gone duplicate of the same url)
+      for (const i of all) if (i.url) { const k = canonUrl(i.url), cur = byUrl.get(k); if (!cur || (cur.state === 'gone' && i.state !== 'gone')) byUrl.set(k, i); }
       const items = allItems.filter((i) => !hidden.has(i.workstream)).map((i) => ({ ...i, needsYou: needsYou(i, t, { byUrl, waitingDays: waitingDays() }) && !quiet.has(i.workstream) }));
       // events: today's (local date), for the mindmap's Today mode; people: login -> e-mail for Teams chats
       const log = readEvents(), events = eventsBetween(log, t, t), src = readSources();
@@ -79,7 +80,7 @@ async function handle(req, res, url) {
       // runs outside the request's lock: each collector takes the lock itself
       // body (optional): {only: ['devin', …]} for a partial sync (the r+d / r+g shortcuts); none = everything enabled
       const raw = await readBody(req), only = raw ? JSON.parse(raw).only : null;
-      setTimeout(async () => { await collectNow(Array.isArray(only) ? only : undefined); await withLock(() => applyRules(), 'rules'); }, 0);
+      setTimeout(async () => { await collectNow(Array.isArray(only) ? only : undefined); const epic = await lookupEpicRoutes(); await withLock(() => applyRules(epic), 'rules'); }, 0);
       return json(res, 202, { ok: true });
     }
     if (url.pathname === '/api/move' && req.method === 'POST') {
@@ -244,7 +245,7 @@ async function handle(req, res, url) {
       const { slug, ...patch } = JSON.parse(await readBody(req));
       updateWorkstream(slug, patch);
       // new anchors claim matching Inbox items now, and a `repo:` anchor starts pulling that repo's open issues/PRs
-      if ('github' in patch) setTimeout(() => collectNow(['github']).then(() => withLock(() => applyRules(), 'rules')).catch(() => {}), 0);
+      if ('github' in patch) setTimeout(() => collectNow(['github']).then(() => lookupEpicRoutes()).then((epic) => withLock(() => applyRules(epic), 'rules')).catch(() => {}), 0);
       return json(res, 200, { ok: true, routed: 'github' in patch ? await applyRules() : 0 });
     }
     const file = path.join(pub, url.pathname === '/' ? 'index.html' : path.normalize(url.pathname).replace(/^(\.\.[/\\])+/, ''));

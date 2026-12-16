@@ -174,12 +174,12 @@ for (const r of raw) {
   if (!r.url && r.kind !== 'draft') continue; // redacted / inaccessible content
   if (seen.has(r.id)) continue;
   seen.add(r.id);
-  const epic = [r.url, ...r.lineage].find((u) => epicWs.has(u));
+  const epic = [r.url, ...r.lineage].find((u) => epicWs.has(String(u).toLowerCase())); // epicWs keys are lowercased (lib/store.mjs epicAnchors)
   incoming.push({
     id: `github:${r.id}`, source: 'github', kind: r.kind, url: r.url, title: r.title, repo: r.repo, number: r.number,
     status: r.status, iteration: r.iteration, target: r.target ?? null, author: r.author, assignees: r.assignees, parent: r.parent, closes: r.closes, ghState: r.ghState,
     state: DONE.test(r.status || '') || r.closed ? 'done' : 'open',
-    workstream: (epic && epicWs.get(epic)) ?? repoWs.get(String(r.repo).toLowerCase()) ?? undefined,
+    workstream: (epic && epicWs.get(String(epic).toLowerCase())) ?? repoWs.get(String(r.repo).toLowerCase()) ?? undefined,
   });
 }
 

@@ -105,6 +105,45 @@ test('a gh failure routes nothing, stamps nothing, and backs off for 5 minutes',
   assert.equal(ghCalls(dir), 1, 'backoff: no second gh call within 5 minutes');
 });
 
+test('more than 25 candidates split into chunks; a failure in a later chunk keeps the earlier hits', async () => {
+  const items = Array.from({ length: 30 }, (_, n) => ghref(`i${n + 1}`, U(n + 1)));
+  const known = Object.fromEntries(items.map((i) => [i.url, issueNode(i.url, { url: EPIC })]));
+  const dir = setup({ items, known, failOn: '/issues/30' }); // the last item sits in the second chunk
+  const store = await freshStore();
+  assert.equal(await store.applyRules(), 25, 'chunk 1 routed, chunk 2 failed');
+  assert.equal(ghCalls(dir), 2);
+  const by = Object.fromEntries(read(dir).map((i) => [i.id, i.workstream]));
+  assert.equal(by.i25, 'epic');
+  assert.equal(by.i30, null);
+  assert.equal(read(dir).find((i) => i.id === 'i30').epicChecked, undefined, 'failed chunk not stamped');
+  await store.applyRules();
+  assert.equal(ghCalls(dir), 2, 'backoff after the chunk failure');
+});
+
+test('a write landing while the gh lookup is in flight survives applyRules', async () => {
+  const dir = setup({
+    items: [ghref('i1', U(9)), ghref('i2', U(8))],
+    known: { [U(9)]: issueNode(U(9), { url: EPIC }), [U(8)]: issueNode(U(8), { url: 'https://github.com/o/r/issues/4' }) },
+    delay: 800,
+  });
+  const store = await freshStore();
+  const p = store.applyRules();
+  await new Promise((r) => setTimeout(r, 300)); // mid-lookup: a collector/drag write lands
+  const items = read(dir); items.find((i) => i.id === 'i2').title = 'edited mid-flight';
+  fs.writeFileSync(path.join(dir, 'items.jsonl'), items.map((i) => JSON.stringify(i)).join('\n') + '\n');
+  assert.equal(await p, 1);
+  const after = read(dir);
+  assert.equal(after.find((i) => i.id === 'i2').title, 'edited mid-flight', 'the fresh read kept the mid-flight write');
+  assert.equal(after.find((i) => i.id === 'i1').workstream, 'epic');
+});
+
+test('epic anchor matching is case-insensitive', async () => {
+  const dir = setup({ items: [ghref('i1', U(9))], known: { [U(9)]: issueNode(U(9), { url: 'https://github.com/O/R/issues/5' }) } });
+  const store = await freshStore();
+  assert.equal(await store.applyRules(), 1);
+  assert.equal(read(dir)[0].workstream, 'epic');
+});
+
 test('no issue: anchors means no gh call at all', async () => {
   const dir = setup({ anchors: ['repo:o/r'], items: [ghref('i1', U(9))], known: { [U(9)]: issueNode(U(9), { url: EPIC }) } });
   const store = await freshStore();
