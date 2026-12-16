@@ -14,9 +14,9 @@ fs.writeFileSync(path.join(dir, 'items.jsonl'), [
 ].map((i) => JSON.stringify(i)).join('\n') + '\n');
 const store = await import('../lib/store.mjs');
 
-test('repo anchors are case-insensitive and route closed items too', () => {
+test('repo anchors are case-insensitive and route closed items too', async () => {
   assert.deepEqual([...store.repoAnchors().keys()], ['o/r']);
-  assert.equal(store.applyRules(), 1);
+  assert.equal(await store.applyRules(), 1);
   assert.equal(store.readItems().find((i) => i.id === 'a').workstream, 'proj');
   assert.equal(store.readItems().find((i) => i.id === 'b').workstream, null);
 });

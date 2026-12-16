@@ -25,18 +25,14 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { upsert } from '../lib/upsert.mjs';
-import { readWorkstreams, readItems, writeItems, readSources, repoAnchors } from '../lib/store.mjs';
+import { readWorkstreams, readItems, writeItems, readSources, repoAnchors, epicAnchors } from '../lib/store.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (n) => { const i = process.argv.indexOf(`--${n}`); return i > 0 ? process.argv[i + 1] : null; };
 
-// `owner/repo#N`, `issue:` prefix or a full url -> canonical issue url
-const issueUrl = (s) => {
-  const m = String(s).replace(/^issue:/, '').match(/^(?:https:\/\/github\.com\/)?([\w.-]+\/[\w.-]+)(?:#|\/issues\/)(\d+)/);
-  return m ? `https://github.com/${m[1]}/issues/${m[2]}` : null;
-};
-const epicWs = new Map(), wsAll = readWorkstreams(), repoWs = repoAnchors(wsAll); // repoWs: lowercase owner/name -> slug
-for (const w of wsAll) for (const a of w.github) if (typeof a === 'string' && a.startsWith('issue:') && issueUrl(a)) epicWs.set(issueUrl(a), w.slug);
+// `owner/repo#N`, `issue:` prefix or a full url -> canonical issue url (lib/store.mjs issueAnchorUrl)
+const wsAll = readWorkstreams(), repoWs = repoAnchors(wsAll); // repoWs: lowercase owner/name -> slug
+const epicWs = epicAnchors(wsAll); // canonical issue url -> slug; archived workstreams claim nothing
 
 // ---------- live: GraphQL ----------
 const PARENTS = 'parent { url parent { url parent { url parent { url } } } }'; // 4 levels of epics
@@ -178,12 +174,12 @@ for (const r of raw) {
   if (!r.url && r.kind !== 'draft') continue; // redacted / inaccessible content
   if (seen.has(r.id)) continue;
   seen.add(r.id);
-  const epic = [r.url, ...r.lineage].find((u) => epicWs.has(u));
+  const epic = [r.url, ...r.lineage].find((u) => epicWs.has(String(u).toLowerCase())); // epicWs keys are lowercased (lib/store.mjs epicAnchors)
   incoming.push({
     id: `github:${r.id}`, source: 'github', kind: r.kind, url: r.url, title: r.title, repo: r.repo, number: r.number,
     status: r.status, iteration: r.iteration, target: r.target ?? null, author: r.author, assignees: r.assignees, parent: r.parent, closes: r.closes, ghState: r.ghState,
     state: DONE.test(r.status || '') || r.closed ? 'done' : 'open',
-    workstream: (epic && epicWs.get(epic)) ?? repoWs.get(String(r.repo).toLowerCase()) ?? undefined,
+    workstream: (epic && epicWs.get(String(epic).toLowerCase())) ?? repoWs.get(String(r.repo).toLowerCase()) ?? undefined,
   });
 }
 

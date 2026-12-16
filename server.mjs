@@ -13,7 +13,7 @@ import { log, tail } from './lib/log.mjs';
 import { ping as pagePing, bye as pageBye, startAutoquit } from './lib/autoquit.mjs';
 import { check as lanCheck, whyDenied, isLocal, lanToken, lanUrls, COOKIE } from './lib/lan.mjs';
 import { kanbanMove, kanbanNote, readKanban } from './lib/kanban.mjs';
-import { readRequests, addRequest, toggleRequest, saveRequestImage, readRequestImage, DATA_DIR, readItems, writeItems, readWorkstreams, readTop3, readTop3Prev, setTop3, readDoing, setDoing, doingLimit, setTaskDone, setTodoistDone, archivePreview, archiveWorkstream, restoreWorkstream, readEvents, eventDay, eventsBetween, activitySummary, readSources, appendEvent, needsYou, today, readSettings, patchSources, createWorkstream, workstreamFromNote, searchNotes, vaultRoot, updateWorkstream, addManualItem, removeManualItem, addGithubItem, findByUrl, teamsDeepLink, setTodo, addTodo, patchItem, applyRules, readContacts, createPerson, patchPerson, saveAttachment, createTask, tasknotesDir, BadRequest } from './lib/store.mjs';
+import { readRequests, addRequest, toggleRequest, saveRequestImage, readRequestImage, DATA_DIR, readItems, writeItems, readWorkstreams, readTop3, readTop3Prev, setTop3, readDoing, setDoing, doingLimit, setTaskDone, setTodoistDone, archivePreview, archiveWorkstream, restoreWorkstream, readEvents, eventDay, eventsBetween, activitySummary, readSources, appendEvent, needsYou, waitingDays, canonUrl, today, readSettings, patchSources, createWorkstream, workstreamFromNote, searchNotes, vaultRoot, updateWorkstream, addManualItem, removeManualItem, addGithubItem, findByUrl, teamsDeepLink, setTodo, addTodo, patchItem, applyRules, lookupEpicRoutes, EPIC_NONE, readContacts, createPerson, patchPerson, saveAttachment, createTask, tasknotesDir, BadRequest } from './lib/store.mjs';
 
 const PORT = Number(process.env.PORT) || 4173;
 const LAN = readSources().lan === 'on'; // read at startup: changing it needs a restart
@@ -44,21 +44,25 @@ http.createServer(async (req, res) => {
   });
   try {
     // writes are serialized with the scheduled collectors (lib/schedule.mjs)
-    await (req.method === 'POST' ? withLock(() => handle(req, res, url), `POST ${url.pathname}`) : handle(req, res, url));
+    // /api/rules/apply resolves epic parents through gh: that lookup runs BEFORE the write lock, like the collectors'
+    const epic = req.method === 'POST' && url.pathname === '/api/rules/apply' ? await lookupEpicRoutes().catch(() => EPIC_NONE) : undefined;
+    await (req.method === 'POST' ? withLock(() => handle(req, res, url, epic), `POST ${url.pathname}`) : handle(req, res, url));
   } catch (e) {
     if (!(e instanceof BadRequest)) log.error(`${req.method} ${url.pathname}: ${e.stack || e}`);
     json(res, e instanceof BadRequest ? 400 : 500, { error: e instanceof BadRequest ? e.message : String(e) });
   }
 }).listen(PORT, LAN ? '0.0.0.0' : '127.0.0.1', () => { log.info(`plate on http://localhost:${PORT}  (data: ${DATA_DIR})`); if (LAN) log.info(`lan: on, other devices open ${lanUrls(PORT).join(' or ') || '(no network interface found)'}`); startSchedule(); startAutoquit(); });
 
-async function handle(req, res, url) {
+async function handle(req, res, url, epic) {
   {
     if (url.pathname === '/api/ping' || url.pathname === '/api/bye') { (url.pathname === '/api/ping' ? pagePing : pageBye)(url.searchParams.get('p')); res.writeHead(204); return res.end(); }
     if (url.pathname === '/api/state') {
       const t = today();
       const wsAll = readWorkstreams(), quiet = new Set(wsAll.filter((w) => w.state !== 'active').map((w) => w.slug)), hidden = new Set(wsAll.filter((w) => w.state === 'archived').map((w) => w.slug));
-      const allItems = readItems().filter((i) => i.state !== 'gone');
-      const items = allItems.filter((i) => !hidden.has(i.workstream)).map((i) => ({ ...i, needsYou: needsYou(i, t) && !quiet.has(i.workstream) }));
+      const all = readItems(), allItems = all.filter((i) => i.state !== 'gone');
+      const byUrl = new Map(); // needsYou: a session's anchor -> its ticket (gone ones too: a merged PR that left the board still counts as finished; a live item wins over a gone duplicate of the same url)
+      for (const i of all) if (i.url) { const k = canonUrl(i.url), cur = byUrl.get(k); if (!cur || (cur.state === 'gone' && i.state !== 'gone')) byUrl.set(k, i); }
+      const items = allItems.filter((i) => !hidden.has(i.workstream)).map((i) => ({ ...i, needsYou: needsYou(i, t, { byUrl, waitingDays: waitingDays() }) && !quiet.has(i.workstream) }));
       // events: today's (local date), for the mindmap's Today mode; people: login -> e-mail for Teams chats
       const log = readEvents(), events = eventsBetween(log, t, t), src = readSources();
       const meeting = src.meeting_quickadd ? { choice: src.meeting_quickadd, vault: src.obsidian_vault || null, values: src.meeting_values } : null;
@@ -78,7 +82,7 @@ async function handle(req, res, url) {
       // runs outside the request's lock: each collector takes the lock itself
       // body (optional): {only: ['devin', …]} for a partial sync (the r+d / r+g shortcuts); none = everything enabled
       const raw = await readBody(req), only = raw ? JSON.parse(raw).only : null;
-      setTimeout(async () => { await collectNow(Array.isArray(only) ? only : undefined); await withLock(() => applyRules(), 'rules'); }, 0);
+      setTimeout(async () => { await collectNow(Array.isArray(only) ? only : undefined); const epic = await lookupEpicRoutes().catch(() => EPIC_NONE); await withLock(() => applyRules(epic), 'rules'); }, 0);
       return json(res, 202, { ok: true });
     }
     if (url.pathname === '/api/move' && req.method === 'POST') {
@@ -144,7 +148,7 @@ async function handle(req, res, url) {
       const { id, ...patch } = JSON.parse(await readBody(req)); // alias / label / snoozedUntil on any item
       return json(res, 200, { ok: true, item: patchItem(id, patch) });
     }
-    if (url.pathname === '/api/rules/apply' && req.method === 'POST') return json(res, 200, { ok: true, routed: applyRules() });
+    if (url.pathname === '/api/rules/apply' && req.method === 'POST') return json(res, 200, { ok: true, routed: await applyRules(epic) });
     // Click on a session (herdr: on): focus its Herdr tab, else open a new one that resumes it. {opened: false} = the page opens its own link.
     if (url.pathname === '/api/session/open' && req.method === 'POST') {
       const b = JSON.parse(await readBody(req)), it = readItems().find((x) => x.id === `session:${b.id}`);
@@ -243,8 +247,9 @@ async function handle(req, res, url) {
       const { slug, ...patch } = JSON.parse(await readBody(req));
       updateWorkstream(slug, patch);
       // new anchors claim matching Inbox items now, and a `repo:` anchor starts pulling that repo's open issues/PRs
-      if ('github' in patch) setTimeout(() => collectNow(['github']).then(() => withLock(() => applyRules(), 'rules')).catch(() => {}), 0);
-      return json(res, 200, { ok: true, routed: 'github' in patch ? applyRules() : 0 });
+      if ('github' in patch) setTimeout(() => collectNow(['github']).then(() => lookupEpicRoutes().catch(() => EPIC_NONE)).then((epic) => withLock(() => applyRules(epic), 'rules')).catch(() => {}), 0);
+      // the response count skips the epic lookup (it runs in the deferred chain above): no gh call under the write lock
+      return json(res, 200, { ok: true, routed: 'github' in patch ? await applyRules(EPIC_NONE) : 0 });
     }
     const file = path.join(pub, url.pathname === '/' ? 'index.html' : path.normalize(url.pathname).replace(/^(\.\.[/\\])+/, ''));
     if (!file.startsWith(pub) || !fs.existsSync(file)) { res.writeHead(404); return res.end('not found'); }
