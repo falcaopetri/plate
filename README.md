@@ -1,7 +1,7 @@
 # plate — what's on my plate
 
 Personal work/life cockpit. **Files in open formats are the source of truth**; the webapp is a thin view.
-Zero dependencies — Node ≥ 18 only.
+Zero dependencies — Node ≥ 18 only (the browser libraries in `public/vendor/` are single files committed with the repo).
 
 Data lives outside this repo at `PLATE_DATA_DIR` (default `./data`). Point it at
 your own data folder — e.g. an Obsidian vault subfolder — via the env var, or a
