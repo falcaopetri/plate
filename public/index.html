@@ -1314,10 +1314,13 @@ let kSortables = [], kDragType = null; // dragover can't read dataTransfer, only
 const kUnwire = () => { kSortables.forEach((x) => x.destroy()); kSortables = []; };
 const kRef = (el) => { const [type, ...r] = (el.dataset.k || el.dataset.pin || '').split(':'); return { type, ref: r.join(':') }; };
 const kOver = (col) => document.querySelectorAll('.kcol').forEach((c) => c.classList.toggle('over', c === col));
+const kHover = (e) => kOver(e.target.closest?.('.kcol[data-col]'));
 function wireSortable() {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const make = (el, draggable, pull, put) => kSortables.push(Sortable.create(el, {
     group: { name: 'plate-kanban', pull, put }, draggable, sort: false, animation: still ? 0 : 150, ghostClass: 'dragging',
+    // no touch drag: Sortable's own would eat the swipe that scrolls a phone (and drop the card wherever it ends)
+    filter: (e) => e.type === 'touchstart' || e.pointerType === 'touch', preventOnFilter: false,
     setData: (dt, card) => {
       const { type, ref } = kRef(card);
       kDragType = type;
@@ -1325,8 +1328,9 @@ function wireSortable() {
       dt.setData('application/x-plate-ws', type === 'ws' ? ref : '');
       dt.setData('text/plain', ref);
     },
-    onMove: (e) => kOver(e.to.closest('.kcol')),
+    onStart: () => document.addEventListener('dragover', kHover, true),
     onEnd: async (e) => {
+      document.removeEventListener('dragover', kHover, true);
       kOver(null);
       const ev = e.originalEvent, { type, ref } = kRef(e.item);
       // dropEffect "none" = cancelled (Esc) or let go where nothing takes a drop
