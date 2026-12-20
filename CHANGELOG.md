@@ -8,7 +8,7 @@ gitignored file `.plate-changelog-seen` at the repo root.
 
 ## 22 — 2026-12-20: ✓ done on a recurring TaskNote closes only that occurrence
 
-- The ✓ button now shows on recurring TaskNotes too. Done records the day in the task file's `complete_instances` and moves `scheduled`/`due` to the next occurrence — the series stays open and the task comes back on its next date, exactly like completing it in Obsidian. Reopen (↺, shown once the series itself closed) removes the recorded occurrence; a bounded series (COUNT/UNTIL) whose last occurrence is done closes, and reopening brings it back. A recurring task whose occurrence was moved by Google Calendar sync, or whose rule Plate does not model, is refused — complete it in Obsidian.
+- The ✓ button now shows on recurring TaskNotes too. Done records the day in the task file's `complete_instances` and moves `scheduled`/`due` to the next occurrence — the series stays open and the task comes back on its next date, exactly like completing it in Obsidian. Reopen (↺, shown once the series itself closed) removes the recorded occurrence; a bounded series (COUNT/UNTIL) whose last occurrence is done closes, and reopening brings it back. A recurring task whose occurrence was rescheduled, or whose rule Plate does not model, is refused — complete it in Obsidian.
 - **Setup:** restart the server. No `sources.md` keys.
 
 ## 21 — 2026-12-15: stale waiting sessions and finished-ticket runs leave Needs you

@@ -61,9 +61,16 @@ taskFile('O.md', `title: O\nstatus: open\ndue: ${lastWeek}\ndateCreated: x\ndate
 taskFile('Z.md', `title: Z\nstatus: done\ndue: ${lastWeek}\nscheduled: ${lastWeek}\ndateCreated: x\ndateModified: x\nrecurrence_anchor: completion\nrecurrence: DTSTART:${compact(addD(todayD, -30))};FREQ=DAILY;UNTIL=${lastWeek.replace(/-/g, '')}\ncomplete_instances:\n  - ${lastWeek}\nskipped_instances: []`);
 // an unsupported rule shape: refused
 taskFile('Y.md', `title: Y\nstatus: open\ndue: ${today}\nscheduled: ${today}\ndateCreated: x\ndateModified: x\nrecurrence: DTSTART:${compact(addD(todayD, -7))};FREQ=DAILY;BYMONTH=1\ncomplete_instances: []\nskipped_instances: []`);
+// recurrence added in Obsidian after the last collect: the cached item does not say recurring yet
+taskFile('S.md', rec(`DTSTART:${compact(todayD)};FREQ=DAILY;INTERVAL=1`).replace('title: T', 'title: S'));
+// a COUNT series with a missed day: completing the last one goes back to the missed one, then ends
+taskFile('M.md', rec(`DTSTART:${compact(addD(todayD, -2))};FREQ=DAILY;COUNT=3`).replace('title: T', 'title: M')
+  .replace('complete_instances: []', `complete_instances:\n  - ${dayStr(addD(todayD, -2))}`));
 items({ id: 'tasknotes:W.md', source: 'tasknotes', title: 'W', state: 'open', recurring: true, workstream: 'a', due: today },
   { id: 'tasknotes:D.md', source: 'tasknotes', title: 'D', state: 'open', recurring: true, workstream: 'a', due: today },
   { id: 'tasknotes:E.md', source: 'tasknotes', title: 'E', state: 'open', recurring: true, workstream: 'a', due: today },
+  { id: 'tasknotes:S.md', source: 'tasknotes', title: 'S', state: 'open', workstream: 'a', due: today },
+  { id: 'tasknotes:M.md', source: 'tasknotes', title: 'M', state: 'open', recurring: true, workstream: 'a', due: today },
   { id: 'tasknotes:X.md', source: 'tasknotes', title: 'X', state: 'open', recurring: true, workstream: 'a', due: '2026-06-15' },
   { id: 'tasknotes:C.md', source: 'tasknotes', title: 'C', state: 'open', recurring: true, workstream: 'a', due: today },
   { id: 'tasknotes:G.md', source: 'tasknotes', title: 'G', state: 'open', recurring: true, workstream: 'a', due: today },
@@ -97,6 +104,23 @@ test('daily recurring task comes back the next day', () => {
   assert.match(txt, new RegExp(`^scheduled: ${tomorrow}$`, 'm'));
   assert.equal(item.state, 'open');
   assert.equal(item.due, tomorrow);
+  assert.equal(store.needsYou(item, today), false);   // quiet for the rest of today
+  assert.equal(store.needsYou(item, tomorrow), true); // back tomorrow
+});
+
+test('a file that became recurring is not closed whole by a stale item', () => {
+  const item = store.setTaskDone('tasknotes:S.md', true);
+  assert.match(read('S.md'), /^status: open$/m);
+  assert.match(read('S.md'), new RegExp(`complete_instances:\\n  - ${today}`));
+  assert.equal(item.recurring, true);
+});
+
+test('a COUNT series with a missed day does not stick: it shows the missed one, then ends', () => {
+  const missed = dayStr(addD(todayD, -1));
+  assert.equal(store.setTaskDone('tasknotes:M.md', true).due, missed);
+  const item = store.setTaskDone('tasknotes:M.md', true);
+  assert.equal(item.state, 'done');
+  assert.match(read('M.md'), /^status: done$/m);
 });
 
 test('completing the only occurrence of a COUNT series ends it, reopen brings it back', () => {
@@ -152,7 +176,7 @@ test('unindented list items are consumed, not duplicated', () => {
 });
 
 test('a Google-Calendar-moved occurrence is refused', () => {
-  assert.throws(() => store.setTaskDone('tasknotes:V.md', true), /moved occurrence/);
+  assert.throws(() => store.setTaskDone('tasknotes:V.md', true), /rescheduled occurrence/);
 });
 
 test('due-only with a future due records that occurrence', () => {
