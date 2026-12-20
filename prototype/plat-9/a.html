@@ -12,7 +12,7 @@
 .off-marker .ts-mark,.off-marker .legend-only{display:none}
 .stats{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 12px}.stat b{font-size:20px;display:block}.stat span{font-size:11px;color:var(--text-3)}
 </style></head><body>
-<header><h1>A · "time sensitive" marker on the chips</h1><a href="index.html">← both drawings</a><span class="warn">prototype · real data snapshot, read-only · not the app</span></header>
+<header><h1>A · "time sensitive" marker on the chips</h1><a href="index.html">← both drawings</a><span class="warn" id="snap"></span></header>
 <main>
 <p class="note"><b>What it shows.</b> Same Needs you list, same order as today (sessions first, then by due date). The only change: every card with a running clock or a person waiting gets one loud marker chip with <b>why</b> and <b>how long</b> (<i>overdue 6d · due today · due in 3d · review requested</i>), a tinted stripe, and the counter on top. Three levels: red = overdue/today, amber = within 2 days or a person waits, yellow = within 7 days. Below the list, things <b>not in Needs you yet</b> but due within 7 days get the same marker, so a clock you haven't hit still shows.</p>
 <div class="btns"><button id="b1" class="on">Marker on</button><button id="b0">Marker off (today's look)</button></div>

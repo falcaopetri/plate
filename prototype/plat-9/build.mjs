@@ -13,7 +13,7 @@ const src = readSources();
 const items = all.filter((i) => i.state !== 'gone' && i.state !== 'done' && !i.dismissed).map((i) => ({
   id: i.id, source: i.source, kind: i.kind, tool: i.tool, title: i.alias || i.title, due: i.due || null, target: i.target || null,
   state: i.state, turn: i.turn, repo: i.repo, number: i.number, ghState: i.ghState, status: i.status, reviewMe: !!i.reviewMe,
-  activity: i.activity ? { at: i.activity.at, by: i.activity.by || i.activity.user || null } : null, recurring: !!i.recurring,
+  activity: i.activity && i.activity.at > (i.activitySeen || '') ? { at: i.activity.at, by: i.activity.by || i.activity.user || null } : null, recurring: !!i.recurring, snoozed: !!i.snoozedUntil && Date.parse(i.snoozedUntil) > Date.now(),
   priority: i.priority || null, lastActivity: i.lastActivity || null, waitingSince: i.waitingSince || null,
   workstream: i.workstream ? wsName[i.workstream] || i.workstream : null,
   needsYou: needsYou(i, t, { byUrl, waitingDays: waitingDays() }) && !quiet.has(i.workstream),

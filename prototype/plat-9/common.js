@@ -5,8 +5,9 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 // time sensitive = a clock is running (due / target within 7d, overdue) or a person is waiting on you (review request, new comment)
 function ts(i) {
   const out = [];
+  if (i.snoozed) return null;
   if (i.due && (i.source === 'todoist' || i.source === 'tasknotes')) { const d = days(i.due); if (d <= 7) out.push({ lvl: d <= 0 ? 'now' : d <= 2 ? 'soon' : 'week', d, why: d < 0 ? `overdue ${-d}d` : d === 0 ? 'due today' : `due in ${d}d`, kind: 'clock' }); }
-  if (i.target) { const d = days(i.target); if (d <= P.targetWarnDays) out.push({ lvl: d <= 0 ? 'now' : 'soon', d, why: d < 0 ? `${-d}d past target` : d === 0 ? 'target today' : `target in ${d}d`, kind: 'clock' }); }
+  if (i.target) { const d = days(i.target); if (d <= P.targetWarnDays) out.push({ lvl: d <= 0 ? 'now' : d <= 2 ? 'soon' : 'week', d, why: d < 0 ? `${-d}d past target` : d === 0 ? 'target today' : `target in ${d}d`, kind: 'clock' }); }
   if (i.reviewMe) out.push({ lvl: 'soon', d: 0, why: 'review requested of you', kind: 'person' });
   if (i.activity) out.push({ lvl: 'soon', d: 0, why: `${i.activity.by || 'someone'} commented`, kind: 'person' });
   if (!out.length) return null;
@@ -35,3 +36,5 @@ main{padding:16px 20px 60px;max-width:980px}.note{color:var(--text-2);max-width:
 .why{font-size:12px;color:var(--text-3);margin-top:4px}
 h2{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3);margin:20px 0 8px;font-weight:600}
 `;
+
+document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementById('snap');if(e)e.textContent=`prototype · real data snapshot of ${P.today} (built ${P.builtAt.slice(0,16).replace('T',' ')}Z), read-only · not the app`});

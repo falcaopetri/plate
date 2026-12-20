@@ -9,7 +9,7 @@
 .card .why b{color:var(--text-2);font-weight:600}
 details.fold>summary{cursor:pointer;color:var(--text-3);font-size:12px;margin:6px 0}
 </style></head><body>
-<header><h1>B · ordering between types in Needs you</h1><a href="index.html">← both drawings</a><span class="warn">prototype · real data snapshot, read-only · not the app</span></header>
+<header><h1>B · ordering between types in Needs you</h1><a href="index.html">← both drawings</a><span class="warn" id="snap"></span></header>
 <main>
 <p class="note"><b>What it shows.</b> No new chip. Needs you stops being "sessions first, then by date" and becomes <b>bands across types</b>: 1 a deadline is hit, 2 a person waits, 3 a clock is running (≤ 7d, not in Needs you yet, folded in), 4 things only you can unblock (sessions waiting), 5 the rest. Inside a band the most urgent first. Each card has a one-line <b>why it is here</b>. Overdue by more than 14 days is split out as <b>"probably stale: do, drop or reschedule"</b> so old debris stops outranking real deadlines.</p>
 <div class="btns"><button id="b1" class="on">Proposed order</button><button id="b0">Today's order</button></div>
@@ -20,7 +20,7 @@ document.getElementById('base').textContent = BASE_CSS;
 // band + sort key. Smaller = earlier.
 function band(i) {
   const t = ts(i);
-  if (t?.kind === 'clock' && t.d <= 0) return t.d < -STALE ? { n: 2.5, why: `overdue ${-t.d}d: stale, decide` } : { n: 1, why: t.d === 0 ? 'deadline is today' : `overdue ${-t.d}d` };
+  if (t?.kind === 'clock' && t.d <= 0) return t.d < -STALE ? { n: 2.5, why: `${t.why}: stale, decide` } : { n: 1, why: t.why };
   if (t?.kind === 'person') return { n: 2, why: t.why };
   if (t) return { n: 3, why: t.why };
   if (i.source === 'session') return { n: 4, why: `session waiting${sessionAge(i) != null ? ' ' + sessionAge(i) + 'd' : ''}, nobody else can unblock it` };
