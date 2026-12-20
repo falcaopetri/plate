@@ -39,7 +39,7 @@ for (const f of walk(dir)) {
   incoming.push({
     id, source: 'tasknotes', kind: 'tasknotes', title: String(meta.title || path.basename(f, '.md')),
     url: `obsidian://open?vault=${encodeURIComponent(vault)}&file=${encodeURIComponent(vaultPath.replace(/\.md$/, ''))}`,
-    due: day(meta.due) || day(meta.scheduled) || undefined, priority: meta.priority || undefined, project: projects[0] || undefined,
+    due: (meta.recurrence ? day(meta.scheduled) || day(meta.due) : day(meta.due) || day(meta.scheduled)) || undefined, priority: meta.priority || undefined, project: projects[0] || undefined,
     recurring: meta.recurrence ? true : undefined, state: closed ? 'done' : 'open', workstream: ws,
   });
 }
