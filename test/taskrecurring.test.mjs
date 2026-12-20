@@ -83,7 +83,7 @@ items({ id: 'tasknotes:W.md', source: 'tasknotes', title: 'W', state: 'open', re
   { id: 'tasknotes:Y.md', source: 'tasknotes', title: 'Y', state: 'open', recurring: true, workstream: 'a', due: today });
 
 const store = await import('../lib/store.mjs');
-const { parseRecurrence, occurrences } = await import('../lib/taskrecurrence.mjs');
+const { parseRecurrence, occurrences, recurringInstancePatch } = await import('../lib/taskrecurrence.mjs');
 const read = (n) => fs.readFileSync(path.join(tn, n), 'utf8');
 
 test('weekly recurring task: done records the occurrence and schedules the next one', () => {
@@ -217,6 +217,16 @@ test('the collector keeps a done recurring item open on its next occurrence', as
   assert.equal(d.state, 'open');       // the series stays open
   assert.equal(d.due, tomorrow);       // and shows the next occurrence, not today
   assert.equal(d.recurring, true);
+});
+
+test('a bounded series already over by date walks every missed day, then closes', () => {
+  let task = { status: 'open', scheduled: '2026-12-15', recurrence: 'DTSTART:20261215;FREQ=DAILY;COUNT=3', complete_instances: [], skipped_instances: [] };
+  for (const expected of ['2026-12-16', '2026-12-17', '2026-12-17']) {
+    task = { ...task, ...recurringInstancePatch(task, true, '2026-12-20').fm };
+    assert.equal(task.scheduled, expected);
+  }
+  assert.deepEqual(task.complete_instances, ['2026-12-15', '2026-12-16', '2026-12-17']);
+  assert.equal(task.status, 'done');
 });
 
 test('rrule subset: monthly BYMONTHDAY skips short months, weekly interval holds', () => {
