@@ -53,6 +53,14 @@ taskFile('H.md', `title: H\nstatus: open\ndue: ${today}\nscheduled: ${today}\nda
 taskFile('U.md', `title: U\nstatus: open\ndue: ${today}\nscheduled: ${today}\ndateCreated: x\ndateModified: x\nrecurrence: DTSTART:${compact(addD(todayD, -7))};FREQ=WEEKLY;INTERVAL=1;BYDAY=${wd}\ncomplete_instances:\n- 2026-12-01\nskipped_instances: []`);
 // an occurrence moved by Google Calendar sync: refused
 taskFile('V.md', `title: V\nstatus: open\ndue: ${today}\nscheduled: ${today}\ndateCreated: x\ndateModified: x\nrecurrence: DTSTART:${compact(addD(todayD, -7))};FREQ=WEEKLY;INTERVAL=1;BYDAY=${wd}\nrecurrence_original_date: ${lastWeek}\ncomplete_instances: []\nskipped_instances: []`);
+// due-only with a future due: done acts on that occurrence, not today
+taskFile('F.md', `title: F\nstatus: open\ndue: ${nextWeek}\ndateCreated: x\ndateModified: x\nrecurrence: DTSTART:${compact(addD(todayD, -7))};FREQ=WEEKLY;INTERVAL=1;BYDAY=${wd}\ncomplete_instances: []\nskipped_instances: []`);
+// due-only overdue: done acts on the overdue occurrence shown, not today
+taskFile('O.md', `title: O\nstatus: open\ndue: ${lastWeek}\ndateCreated: x\ndateModified: x\nrecurrence: DTSTART:${compact(addD(todayD, -14))};FREQ=WEEKLY;INTERVAL=1;BYDAY=${wd}\ncomplete_instances: []\nskipped_instances: []`);
+// a completion-anchored series already marked done, last instance recorded
+taskFile('Z.md', `title: Z\nstatus: done\ndue: ${lastWeek}\nscheduled: ${lastWeek}\ndateCreated: x\ndateModified: x\nrecurrence_anchor: completion\nrecurrence: DTSTART:${compact(addD(todayD, -30))};FREQ=DAILY;UNTIL=${lastWeek.replace(/-/g, '')}\ncomplete_instances:\n  - ${lastWeek}\nskipped_instances: []`);
+// an unsupported rule shape: refused
+taskFile('Y.md', `title: Y\nstatus: open\ndue: ${today}\nscheduled: ${today}\ndateCreated: x\ndateModified: x\nrecurrence: DTSTART:${compact(addD(todayD, -7))};FREQ=DAILY;BYMONTH=1\ncomplete_instances: []\nskipped_instances: []`);
 items({ id: 'tasknotes:W.md', source: 'tasknotes', title: 'W', state: 'open', recurring: true, workstream: 'a', due: today },
   { id: 'tasknotes:D.md', source: 'tasknotes', title: 'D', state: 'open', recurring: true, workstream: 'a', due: today },
   { id: 'tasknotes:E.md', source: 'tasknotes', title: 'E', state: 'open', recurring: true, workstream: 'a', due: today },
@@ -61,7 +69,11 @@ items({ id: 'tasknotes:W.md', source: 'tasknotes', title: 'W', state: 'open', re
   { id: 'tasknotes:G.md', source: 'tasknotes', title: 'G', state: 'open', recurring: true, workstream: 'a', due: today },
   { id: 'tasknotes:H.md', source: 'tasknotes', title: 'H', state: 'open', recurring: true, workstream: 'a', due: today },
   { id: 'tasknotes:U.md', source: 'tasknotes', title: 'U', state: 'open', recurring: true, workstream: 'a', due: today },
-  { id: 'tasknotes:V.md', source: 'tasknotes', title: 'V', state: 'open', recurring: true, workstream: 'a', due: today });
+  { id: 'tasknotes:V.md', source: 'tasknotes', title: 'V', state: 'open', recurring: true, workstream: 'a', due: today },
+  { id: 'tasknotes:F.md', source: 'tasknotes', title: 'F', state: 'open', recurring: true, workstream: 'a', due: nextWeek },
+  { id: 'tasknotes:O.md', source: 'tasknotes', title: 'O', state: 'open', recurring: true, workstream: 'a', due: lastWeek },
+  { id: 'tasknotes:Z.md', source: 'tasknotes', title: 'Z', state: 'done', recurring: true, workstream: 'a', due: lastWeek },
+  { id: 'tasknotes:Y.md', source: 'tasknotes', title: 'Y', state: 'open', recurring: true, workstream: 'a', due: today });
 
 const store = await import('../lib/store.mjs');
 const { parseRecurrence, occurrences } = await import('../lib/taskrecurrence.mjs');
@@ -141,6 +153,46 @@ test('unindented list items are consumed, not duplicated', () => {
 
 test('a Google-Calendar-moved occurrence is refused', () => {
   assert.throws(() => store.setTaskDone('tasknotes:V.md', true), /moved occurrence/);
+});
+
+test('due-only with a future due records that occurrence', () => {
+  const in2 = dayStr(addD(todayD, 14)); // next week's Saturday + 7
+  store.setTaskDone('tasknotes:F.md', true);
+  const txt = read('F.md');
+  assert.match(txt, new RegExp(`complete_instances:\\n  - ${nextWeek}`));
+  assert.match(txt, new RegExp(`^scheduled: ${in2}$`, 'm'));
+});
+
+test('due-only overdue records the overdue occurrence, not today', () => {
+  store.setTaskDone('tasknotes:O.md', true);
+  const txt = read('O.md');
+  assert.match(txt, new RegExp(`complete_instances:\\n  - ${lastWeek}`));
+  assert.doesNotMatch(txt, new RegExp(`complete_instances:\\n  - ${today}`));
+  // today is itself an occurrence of the same weekly series: it stays the next one to do
+  assert.match(txt, new RegExp(`^scheduled: ${today}$`, 'm'));
+  assert.match(txt, new RegExp(`^due: ${today}$`, 'm'));
+});
+
+test('reopening a done completion-anchored series removes the last recorded instance', () => {
+  store.setTaskDone('tasknotes:Z.md', false);
+  const txt = read('Z.md');
+  // the recorded occurrence is gone (removing "today" instead would leave lastWeek in the list)
+  assert.match(txt, /^complete_instances: \[\]$/m);
+});
+
+test('an unsupported rule shape is refused with a clear error', () => {
+  assert.throws(() => store.setTaskDone('tasknotes:Y.md', true), /unsupported recurrence rule/);
+});
+
+test('the collector keeps a done recurring item open on its next occurrence', async () => {
+  const { execFile } = await import('node:child_process');
+  const { promisify } = await import('node:util');
+  await promisify(execFile)(process.execPath, [path.resolve('collectors/tasknotes.mjs'), '--dir', tn],
+    { env: { ...process.env, PLATE_DATA_DIR: path.join(dir, 'data') } });
+  const d = store.readItems().find((i) => i.id === 'tasknotes:D.md');
+  assert.equal(d.state, 'open');       // the series stays open
+  assert.equal(d.due, tomorrow);       // and shows the next occurrence, not today
+  assert.equal(d.recurring, true);
 });
 
 test('rrule subset: monthly BYMONTHDAY skips short months, weekly interval holds', () => {
