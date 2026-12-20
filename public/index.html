@@ -816,11 +816,11 @@ const actBits = (i) => i.activity ? (newAct(i)
   : `<span class="chip dim" title="${esc(i.activity.text)}">💬 @${esc(i.activity.by)} ${esc(ago(i.activity.at))}</span>`) : '';
 const whyBits = (i) => (i.mineWhy || []).filter((w) => w !== 'author' || i.source !== 'mine').map((w) => `<span class="chip dim" title="Why it is on the plate">${WHY[w] || esc(w)}</span>`).join('');
 const meta = (i) => (i.reviewMe ? '<span class="chip need">review requested</span>' : '') + actBits(i) + whyBits(i) + metaOf(i);
-// ✓ done / ↺ reopen for a task: a TaskNote (not when recurring: the plugin tracks those) or a Todoist task. The same button on every
+// ✓ done / ↺ reopen for a task: a TaskNote (recurring: only that occurrence, the series goes on) or a Todoist task. The same button on every
 // card, Inbox row and Focus-now slot, so a task never loses it (e.g. when it turns overdue and moves to the Inbox panel).
 const doneBtn = (i, short = false) => {
   const on = i.state === 'done', to = on ? 0 : 1, lbl = on ? (short ? '↺' : '↺ reopen') : (short ? '✓' : '✓ done');
-  if (i.source === 'tasknotes' && !i.recurring) return `<button class="devrev" data-tndone="${esc(i.id)}" data-to="${to}" title="${on ? 'Reopen in the task note' : 'Mark done in the task note (status + completedDate)'}">${lbl}</button>`;
+  if (i.source === 'tasknotes') return `<button class="devrev" data-tndone="${esc(i.id)}" data-to="${to}" title="${on ? 'Reopen in the task note' : i.recurring ? 'Done for this occurrence only (the series continues)' : 'Mark done in the task note (status + completedDate)'}">${lbl}</button>`;
   if (i.source === 'todoist') return `<button class="devrev" data-tddone="${esc(i.id)}" data-to="${to}" title="${on ? 'Reopen in Todoist' : i.recurring ? 'Close this occurrence in Todoist (it moves to the next date)' : 'Close in Todoist (needs TODOIST_API_TOKEN on the server)'}">${lbl}</button>`;
   return '';
 };
@@ -1719,7 +1719,8 @@ function dueOnDay(day) {
   return S.items.filter((i) => i.workstream && wsOf(i.workstream) && i.state !== 'done' && i.state !== 'gone' && (i.due === day || i.target === day));
 }
 const EVLABEL = { 'item.new': 'added', 'item.moved': 'moved in', 'item.gone': 'left', 'item.removed': 'removed', 'workstream.new': 'new workstream',
-  'workstream.reparented': 'reparented', 'todo.new': 'new to-do', 'task.new': 'new task', 'todo.done': 'to-do done', 'todo.reopened': 'to-do reopened' };
+  'workstream.reparented': 'reparented', 'todo.new': 'new to-do', 'task.new': 'new task', 'todo.done': 'to-do done', 'todo.reopened': 'to-do reopened',
+  'task.done': 'task done', 'task.reopened': 'task reopened' };
 const evLabel = (e) => e.type === 'item.state' ? `${e.from || '?'} → ${e.to || '?'}` : EVLABEL[e.type] || e.type;
 // per workstream: event count and the rank of its first event today (lighting order)
 function todayHeat() {

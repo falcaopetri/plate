@@ -46,7 +46,6 @@ test('a TaskNotes task is marked done in its own file and can be reopened', () =
   assert.doesNotMatch(back, /completedDate/);
 });
 
-test('recurring and foreign items are refused', () => {
-  assert.throws(() => store.setTaskDone('tasknotes:R.md', true), /recurring/);
+test('foreign items are refused', () => {
   assert.throws(() => store.setTaskDone('x', true), /not a TaskNotes/);
 });
