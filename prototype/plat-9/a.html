@@ -1,0 +1,35 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PLAT-9 · A · time-sensitive marker (prototype)</title>
+<style id="base"></style>
+<style>
+/* A: a loud, consistent marker on the chips; the list order does not change */
+.ts-mark{display:inline-flex;gap:4px;align-items:center;font-size:11px;font-weight:650;padding:1px 8px;border-radius:999px;border:1px solid}
+.ts-mark.now{color:#1a0b05;background:var(--late);border-color:var(--late)}
+.ts-mark.soon{color:var(--accent);background:var(--accent-soft);border-color:var(--accent-line)}
+.ts-mark.week{color:var(--today);border-color:rgba(255,209,102,.5);background:rgba(255,209,102,.08)}
+.on-marker .card.ts-now{border-left-color:var(--late);box-shadow:inset 0 0 0 1px rgba(255,107,107,.35)}
+.on-marker .card.ts-soon{border-left-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent-line)}
+.on-marker .card.ts-week{border-left-color:var(--today)}
+.off-marker .ts-mark,.off-marker .legend-only{display:none}
+.stats{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 12px}.stat b{font-size:20px;display:block}.stat span{font-size:11px;color:var(--text-3)}
+</style></head><body>
+<header><h1>A · "time sensitive" marker on the chips</h1><a href="index.html">← both drawings</a><span class="warn">prototype · real data snapshot, read-only · not the app</span></header>
+<main>
+<p class="note"><b>What it shows.</b> Same Needs you list, same order as today (sessions first, then by due date). The only change: every card with a running clock or a person waiting gets one loud marker chip with <b>why</b> and <b>how long</b> (<i>overdue 6d · due today · due in 3d · review requested</i>), a tinted stripe, and the counter on top. Three levels: red = overdue/today, amber = within 2 days or a person waits, yellow = within 7 days. Below the list, things <b>not in Needs you yet</b> but due within 7 days get the same marker, so a clock you haven't hit still shows.</p>
+<div class="btns"><button id="b1" class="on">Marker on</button><button id="b0">Marker off (today's look)</button></div>
+<div id="app" class="on-marker"></div>
+</main>
+<script src="data.js"></script><script src="common.js"></script>
+<script>
+document.getElementById('base').textContent = BASE_CSS;
+const dueChip = (i) => { if (!i.due) return ''; const d = days(i.due); return `<span class="chip ${d < 0 ? 'late' : d === 0 ? 'today' : ''}">${d < 0 ? 'Overdue · ' : ''}${d === 0 ? 'Today' : i.due}</span>`; };
+const card = (i) => { const t = ts(i);
+  return `<div class="card k-${i.source} ${t ? 'ts-' + t.lvl : ''}"><div class="body"><div class="kind">${label(i)}${i.workstream ? ' · ▸ ' + esc(i.workstream) : ''}</div><div class="t">${esc(i.title)}</div>
+  <div class="chips">${t ? `<span class="ts-mark ${t.lvl}" title="time sensitive: ${esc(t.why)}">${t.kind === 'person' ? '👤' : '⏱'} ${esc(t.why)}</span>` : ''}${i.source === 'session' ? `<span class="chip need">your turn</span><span class="chip dim">${esc(i.tool || '')}</span>${sessionAge(i) != null ? `<span class="chip dim">waiting ${sessionAge(i)}d</span>` : ''}` : dueChip(i)}${i.recurring ? '<span class="chip dim">↻</span>' : ''}</div></div></div>`; };
+const need = P.items.filter((i) => i.needsYou).sort(todayOrder);
+const later = P.items.filter((i) => !i.needsYou && ts(i)).sort((a, b) => ts(a).d - ts(b).d);
+const nTs = need.filter(ts).length, byLvl = (l) => need.filter((i) => ts(i)?.lvl === l).length;
+document.getElementById('app').innerHTML = `<div class="stats legend-only"><div class="stat"><b>${need.length}</b><span>need you</span></div><div class="stat"><b style="color:var(--late)">${byLvl('now')}</b><span>overdue / today</span></div><div class="stat"><b style="color:var(--accent)">${byLvl('soon')}</b><span>≤ 2 days / person waits</span></div><div class="stat"><b style="color:var(--today)">${byLvl('week')}</b><span>within 7 days</span></div><div class="stat"><b>${later.length}</b><span>not yet in Needs you</span></div></div>
+<h2>Needs you · ${need.length} (${nTs} time sensitive)</h2>${need.map(card).join('')}
+${later.length ? `<h2 class="legend-only">Not in Needs you yet, but time sensitive · ${later.length}</h2><div class="legend-only">${later.map(card).join('')}</div>` : ''}`;
+for (const [id, on] of [['b1', true], ['b0', false]]) document.getElementById(id).onclick = () => { document.getElementById('app').className = on ? 'on-marker' : 'off-marker'; b1.className = on ? 'on' : ''; b0.className = on ? '' : 'on'; };
+</script></body></html>
