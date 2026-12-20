@@ -43,10 +43,25 @@ items({ id: 'tasknotes:W.md', source: 'tasknotes', title: 'W', state: 'open', re
   { id: 'tasknotes:E.md', source: 'tasknotes', title: 'E', state: 'open', recurring: true, workstream: 'a', due: today });
 // an ended series whose scheduled date is not an occurrence anymore
 taskFile('X.md', `title: X\nstatus: open\ndue: 2026-06-15\nscheduled: 2026-06-15\ndateCreated: 2020-01-01T00:00:00.000Z\nrecurrence: DTSTART:20200101;FREQ=YEARLY;COUNT=2;BYMONTH=1;BYMONTHDAY=1\ncomplete_instances:\n  - 2020-01-01\n  - 2021-01-01\nskipped_instances: []`);
+// completion-anchored: the rule has no DTSTART, completing today re-anchors it and schedules +interval
+taskFile('C.md', `title: C\nstatus: open\ndue: ${today}\nscheduled: ${today}\ndateCreated: ${compact(addD(todayD, -30))}T00:00:00.000Z\ndateModified: x\nrecurrence_anchor: completion\nrecurrence: DTSTART:${compact(addD(todayD, -10))};FREQ=DAILY;INTERVAL=3\ncomplete_instances: []\nskipped_instances: []`.replace('title: C', 'title: C'));
+// due-only recurring task: no scheduled, due is the occurrence
+taskFile('G.md', `title: G\nstatus: open\ndue: ${today}\ndateCreated: ${compact(addD(todayD, -30))}T00:00:00.000Z\ndateModified: x\nrecurrence: DTSTART:${compact(addD(todayD, -7))};FREQ=WEEKLY;INTERVAL=1;BYDAY=${wd}\ncomplete_instances: []\nskipped_instances: []`);
+// rule without DTSTART: completing adds it from scheduled
+taskFile('H.md', `title: H\nstatus: open\ndue: ${today}\nscheduled: ${today}\ndateCreated: ${compact(addD(todayD, -30))}T00:00:00.000Z\ndateModified: x\nrecurrence: FREQ=WEEKLY;INTERVAL=1;BYDAY=${wd}\ncomplete_instances: []\nskipped_instances: []`);
+// unindented (column-0) list items are valid YAML too
+taskFile('U.md', `title: U\nstatus: open\ndue: ${today}\nscheduled: ${today}\ndateCreated: x\ndateModified: x\nrecurrence: DTSTART:${compact(addD(todayD, -7))};FREQ=WEEKLY;INTERVAL=1;BYDAY=${wd}\ncomplete_instances:\n- 2026-12-01\nskipped_instances: []`);
+// an occurrence moved by Google Calendar sync: refused
+taskFile('V.md', `title: V\nstatus: open\ndue: ${today}\nscheduled: ${today}\ndateCreated: x\ndateModified: x\nrecurrence: DTSTART:${compact(addD(todayD, -7))};FREQ=WEEKLY;INTERVAL=1;BYDAY=${wd}\nrecurrence_original_date: ${lastWeek}\ncomplete_instances: []\nskipped_instances: []`);
 items({ id: 'tasknotes:W.md', source: 'tasknotes', title: 'W', state: 'open', recurring: true, workstream: 'a', due: today },
   { id: 'tasknotes:D.md', source: 'tasknotes', title: 'D', state: 'open', recurring: true, workstream: 'a', due: today },
   { id: 'tasknotes:E.md', source: 'tasknotes', title: 'E', state: 'open', recurring: true, workstream: 'a', due: today },
-  { id: 'tasknotes:X.md', source: 'tasknotes', title: 'X', state: 'open', recurring: true, workstream: 'a', due: '2026-06-15' });
+  { id: 'tasknotes:X.md', source: 'tasknotes', title: 'X', state: 'open', recurring: true, workstream: 'a', due: '2026-06-15' },
+  { id: 'tasknotes:C.md', source: 'tasknotes', title: 'C', state: 'open', recurring: true, workstream: 'a', due: today },
+  { id: 'tasknotes:G.md', source: 'tasknotes', title: 'G', state: 'open', recurring: true, workstream: 'a', due: today },
+  { id: 'tasknotes:H.md', source: 'tasknotes', title: 'H', state: 'open', recurring: true, workstream: 'a', due: today },
+  { id: 'tasknotes:U.md', source: 'tasknotes', title: 'U', state: 'open', recurring: true, workstream: 'a', due: today },
+  { id: 'tasknotes:V.md', source: 'tasknotes', title: 'V', state: 'open', recurring: true, workstream: 'a', due: today });
 
 const store = await import('../lib/store.mjs');
 const { parseRecurrence, occurrences } = await import('../lib/taskrecurrence.mjs');
@@ -92,6 +107,42 @@ test('a date with no occurrence of the series is refused', () => {
   assert.equal(read('X.md'), before);
 });
 
+test('completion-anchored task re-anchors DTSTART and advances by the interval', () => {
+  const in3 = dayStr(addD(todayD, 3));
+  const item = store.setTaskDone('tasknotes:C.md', true);
+  const txt = read('C.md');
+  assert.match(txt, new RegExp(`complete_instances:\\n  - ${today}`));
+  assert.match(txt, new RegExp(`recurrence: DTSTART:${compact(todayD)};FREQ=DAILY;INTERVAL=3`));
+  assert.match(txt, new RegExp(`^scheduled: ${in3}$`, 'm'));
+  assert.equal(item.due, in3);
+});
+
+test('a due-only recurring task moves due to the next occurrence', () => {
+  const item = store.setTaskDone('tasknotes:G.md', true);
+  const txt = read('G.md');
+  assert.match(txt, new RegExp(`^scheduled: ${nextWeek}$`, 'm'));
+  assert.match(txt, new RegExp(`^due: ${nextWeek}$`, 'm'));
+  assert.equal(item.due, nextWeek);
+});
+
+test('a rule without DTSTART gains one on completion', () => {
+  store.setTaskDone('tasknotes:H.md', true);
+  const txt = read('H.md');
+  assert.match(txt, new RegExp(`recurrence: DTSTART:${compact(todayD)};FREQ=WEEKLY`));
+  assert.match(txt, new RegExp(`^scheduled: ${nextWeek}$`, 'm'));
+});
+
+test('unindented list items are consumed, not duplicated', () => {
+  store.setTaskDone('tasknotes:U.md', true);
+  const txt = read('U.md');
+  assert.match(txt, new RegExp(`complete_instances:\\n  - 2026-12-01\\n  - ${today}`));
+  assert.doesNotMatch(txt, /^- /m); // no stray column-0 item left behind
+});
+
+test('a Google-Calendar-moved occurrence is refused', () => {
+  assert.throws(() => store.setTaskDone('tasknotes:V.md', true), /moved occurrence/);
+});
+
 test('rrule subset: monthly BYMONTHDAY skips short months, weekly interval holds', () => {
   assert.deepEqual(occurrences(parseRecurrence('DTSTART:20261130;FREQ=MONTHLY;INTERVAL=1;BYMONTHDAY=30'), '2026-11-01', '2027-03-31'),
     ['2026-11-30', '2026-12-30', '2027-01-30', '2027-03-30']); // no 2027-02-30
@@ -99,4 +150,10 @@ test('rrule subset: monthly BYMONTHDAY skips short months, weekly interval holds
   assert.deepEqual(occurrences(w, '2026-11-14', '2026-12-31'), ['2026-11-14', '2026-11-28', '2026-12-12', '2026-12-26']);
   assert.deepEqual(occurrences(parseRecurrence('DTSTART:20261214;FREQ=YEARLY;INTERVAL=1;BYMONTH=12;BYMONTHDAY=14'), '2026-01-01', '2028-12-31'),
     ['2026-12-14', '2027-12-14', '2028-12-14']);
+  // BYSETPOS: last Friday of the month (the plugin's "last Friday" preset)
+  const lf = parseRecurrence('DTSTART:20260130;FREQ=MONTHLY;BYDAY=FR;BYSETPOS=-1');
+  assert.deepEqual(occurrences(lf, '2026-12-01', '2027-02-28'), ['2026-12-25', '2027-01-29', '2027-02-26']);
+  // negative BYMONTHDAY = counted from the month's end
+  assert.deepEqual(occurrences(parseRecurrence('DTSTART:20260131;FREQ=MONTHLY;BYMONTHDAY=-1'), '2026-02-01', '2026-04-30'),
+    ['2026-02-28', '2026-03-31', '2026-04-30']);
 });
