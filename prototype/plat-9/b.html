@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PLAT-9 · B · ordering between types (prototype)</title>
+<style id="base"></style>
+<style>
+/* B: no new chip; the list is re-ordered across types into bands, each card says why it sits there */
+.band{margin:0 0 6px}.band h2{display:flex;gap:8px;align-items:baseline}.band h2 em{font-style:normal;text-transform:none;letter-spacing:0;font-weight:400;color:var(--text-3)}
+.band.b1 h2{color:var(--late)}.band.b2 h2{color:var(--accent)}.band.b3 h2{color:var(--today)}
+.band.b1 .card{border-left-color:var(--late)}.band.b2 .card{border-left-color:var(--accent)}.band.b3 .card{border-left-color:var(--today)}
+.rank{font:600 11px ui-monospace,Menlo,monospace;color:var(--text-3);min-width:22px;padding-top:2px}
+.card .why b{color:var(--text-2);font-weight:600}
+details.fold>summary{cursor:pointer;color:var(--text-3);font-size:12px;margin:6px 0}
+</style></head><body>
+<header><h1>B · ordering between types in Needs you</h1><a href="index.html">← both drawings</a><span class="warn" id="snap"></span></header>
+<main>
+<p class="note"><b>What it shows.</b> No new chip. Needs you stops being "sessions first, then by date" and becomes <b>bands across types</b>: 1 a deadline is hit, 2 a person waits, 3 a clock is running (≤ 7d, not in Needs you yet, folded in), 4 things only you can unblock (sessions waiting), 5 the rest. Inside a band the most urgent first. Each card has a one-line <b>why it is here</b>. Overdue by more than 14 days is split out as <b>"probably stale: do, drop or reschedule"</b> so old debris stops outranking real deadlines.</p>
+<div class="btns"><button id="b1" class="on">Proposed order</button><button id="b0">Today's order</button></div>
+<div id="app"></div></main>
+<script src="data.js"></script><script src="common.js"></script>
+<script>
+document.getElementById('base').textContent = BASE_CSS;
+// band + sort key. Smaller = earlier.
+function band(i) {
+  const t = ts(i);
+  if (t?.kind === 'clock' && t.d <= 0) return t.d < -STALE ? { n: 2.5, why: `${t.why}: stale, decide` } : { n: 1, why: t.why };
+  if (t?.kind === 'person') return { n: 2, why: t.why };
+  if (t) return { n: 3, why: t.why };
+  if (i.source === 'session') return { n: 4, why: `session waiting${sessionAge(i) != null ? ' ' + sessionAge(i) + 'd' : ''}, nobody else can unblock it` };
+  return { n: 5, why: 'needs you, no clock' };
+}
+const key = (i) => { const b = band(i), t = ts(i); return [b.n, t ? t.d : 0, i.source === 'session' ? -(sessionAge(i) ?? 0) : 0]; };
+const cmp = (a, b) => { const x = key(a), y = key(b); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; };
+const BANDS = { 1: ['b1', 'Deadline hit', 'overdue or due today, most overdue first'], 2: ['b2', 'A person is waiting', 'review requests, new comments'], 3: ['b3', 'Clock running, within 7 days', 'not in Needs you yet: it would join on its day'], 4: ['b4', 'Only you can unblock', 'sessions waiting for your answer, longest first'], 5: ['b5', 'No clock', ''], 2.5: ['b2', 'Probably stale: do, drop or reschedule', `overdue by more than ${STALE} days`] };
+const card = (i, rank, why) => `<div class="card k-${i.source}"><div class="rank">${rank != null ? '#' + rank : ''}</div><div class="body"><div class="kind">${label(i)}${i.workstream ? ' · ▸ ' + esc(i.workstream) : ''}</div><div class="t">${esc(i.title)}</div><div class="chips">${i.due ? `<span class="chip ${days(i.due) < 0 ? 'late' : days(i.due) === 0 ? 'today' : ''}">${days(i.due) < 0 ? 'Overdue · ' : ''}${days(i.due) === 0 ? 'Today' : i.due}</span>` : ''}${i.source === 'session' ? `<span class="chip need">your turn</span><span class="chip dim">${esc(i.tool || '')}</span>` : ''}${i.recurring ? '<span class="chip dim">↻</span>' : ''}</div>${why ? `<div class="why">↳ <b>why here:</b> ${esc(why)}</div>` : ''}</div></div>`;
+function draw(proposed) {
+  let h = '';
+  if (!proposed) { const l = P.items.filter((i) => i.needsYou).sort(todayOrder); h = `<h2>Needs you · ${l.length} · sessions first, then by due date</h2>` + l.map((i) => card(i)).join(''); }
+  else {
+    const pool = P.items.filter((i) => i.needsYou || ts(i)).sort(cmp); let n = 0;
+    for (const b of [1, 2, 3, 2.5, 4, 5]) {
+      const l = pool.filter((i) => band(i).n === b); if (!l.length) continue;
+      const [cls, name, sub] = BANDS[b], body = l.map((i) => card(i, ++n, band(i).why)).join('');
+      h += `<div class="band ${cls}"><h2>${name} · ${l.length} <em>${sub}</em></h2>${b === 5 || b === 2.5 ? `<details class="fold" ${b === 2.5 ? 'open' : ''}><summary>${l.length} items</summary>${body}</details>` : body}</div>`;
+    }
+  }
+  document.getElementById('app').innerHTML = h;
+}
+draw(true);
+for (const [id, p] of [['b1', true], ['b0', false]]) document.getElementById(id).onclick = () => { draw(p); b1.className = p ? 'on' : ''; b0.className = p ? '' : 'on'; };
+</script></body></html>
